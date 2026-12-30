@@ -40,6 +40,30 @@ def test_outcomes(tmp_path, code, outcome, kind):
     assert (result.outcome, result.error_type) == (outcome, kind)
 
 
+@pytest.mark.parametrize("missing, crash, outcome", [
+    ("distutils", ("ModuleNotFoundError", "No module named 'distutils'"), "FAIL"),
+    ("distutils", ("ModuleNotFoundError", "No module named 'numpy'"), "ERROR"),
+    ("distutils", None, "ERROR"),
+])
+@pytest.mark.parametrize("inside", [True, False], ids=["in test", "at top"])
+def test_missing_module_counts_only_if_reported(tmp_path, missing, crash, outcome, inside):
+    (tmp_path / "ver.py").write_text(f"import {missing}\ndef f(): return 1\n")
+    test = tmp_path / "test_case.py"
+    test.write_text("def test_a():\n    from ver import f\n    assert f() == 1" if inside
+                    else "from ver import f\ndef test_a(): assert f() == 1")
+    runner = Runner(tmp_path, test)
+    runner.crash = crash
+    assert runner.run(SETUP).outcome == outcome
+
+
+def test_missing_module_in_the_test_itself_is_an_error(tmp_path):
+    test = tmp_path / "test_case.py"
+    test.write_text("import distutils\ndef test_a(): pass")
+    runner = Runner(tmp_path, test)
+    runner.crash = ("ModuleNotFoundError", "No module named 'distutils'")
+    assert runner.run(SETUP).outcome == "ERROR"
+
+
 def test_missing_version_is_an_error(tmp_path):
     setup = Setup(python="3.12", packages={"packaging": "0.0.999"})
     result = run(tmp_path, "def test_a(): pass", setup)

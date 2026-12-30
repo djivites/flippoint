@@ -27,8 +27,10 @@ The test must fail while the bug exists and pass once the bug is fixed.
 Rules:
 - Write exactly one test function. Import the project's modules by file name, for example
   `from invoice import total`, and call the project's public functions.
-- Finish with one plain comparison, `assert actual == expected`, without a message. Use the same input as
-  the reporter's command, so that the wrong value equals the reporter's actual value.
+- Finish with one plain comparison, `assert result == expected`, without a message. The project's result
+  is on the left. The correct value, which the reporter expected, is a fixed value on the right.
+  Never expect the wrong value.
+- Use the same input as the reporter's command.
 - Convert NumPy results with float() or int() before comparing. NumPy scalars round the other side.
 - The expected value must follow from the project's documentation. Copy the sentence that says so
   into source_quote, character for character. Prefer the README over code.
