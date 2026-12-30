@@ -131,6 +131,36 @@ def check_clock(tree: ast.AST) -> str:
     return ""
 
 
+def check_sides(code: str) -> str:
+    """The project's result must be on the left and a fixed expected value on the right.
+
+    Otherwise a test that swaps the two would look like the reported bug.
+    """
+    tree = ast.parse(code)
+    values = {target.id: node.value for node in ast.walk(tree) if isinstance(node, ast.Assign)
+              for target in node.targets if isinstance(target, ast.Name)}
+
+    def is_fixed(node: ast.AST | None) -> bool:
+        for _ in range(5):
+            if not isinstance(node, ast.Name):
+                break
+            node = values.get(node.id)
+        try:
+            ast.literal_eval(node)
+            return True
+        except (ValueError, TypeError, SyntaxError):
+            return False
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assert):
+            test = node.test
+            if not (isinstance(test, ast.Compare) and len(test.ops) == 1 and isinstance(test.ops[0], ast.Eq)
+                    and not is_fixed(test.left) and is_fixed(test.comparators[0])):
+                return ("Use one plain `assert result == expected`, with the project's result on the left "
+                        "and the expected value written as a fixed value on the right.")
+    return ""
+
+
 def as_value(text: str) -> object:
     """Read '2027', "'a'" or 'np.float32(2.0)' as a plain value, so that 2027 equals 2027.0."""
     text = text.strip()
@@ -189,12 +219,12 @@ def check_failure(runs: list[Run], report: Report) -> tuple[bool, str]:
     if values is None:
         return False, "The failure does not show two values. Use one plain `assert actual == expected`."
     actual = as_value(report.actual)
-    if actual not in values:
-        return False, f"The test failed with {values[0]!r} and {values[1]!r}, but the reporter saw {actual!r}."
+    if values[0] != actual:
+        return False, f"The project returned {values[0]!r} in the test, but the reporter saw {actual!r}."
     if report.expected:
         expected = as_value(report.expected)
-        if expected not in values:
-            return False, f"The test does not expect {expected!r}, which is what the reporter expected."
+        if values[1] != expected:
+            return False, f"The test expects {values[1]!r}, but the reporter expected {expected!r}."
     return True, ""
 
 

@@ -17,7 +17,7 @@ from ai import AI, AIError
 from cache import Cache
 from flip_point import check_workaround, expected_places, find_flip_point, label
 from flips import find_switch, list_differences, summarize
-from gate import check_code, check_runs
+from gate import check_code, check_runs, check_sides, crash_in
 from location import where_to_look
 from models import Attempt, Case, IssueFacts, Report, Result, Run, Verdict
 from project import find_quote, read_files
@@ -51,7 +51,10 @@ class TestSearch:
 def judge(runner: Runner, code: str, quote: str | None, files: dict[str, str],
           report: Report) -> tuple[str, str]:
     """Put one test through the whole proof gate."""
+    runner.crash = crash_in(report.output)
     reason = check_code(code, quote, files)
+    if not reason and not runner.crash:
+        reason = check_sides(code)
     if reason:
         return "rejected", reason
     runs = runner.repeat(report.setup, 3)
@@ -119,6 +122,7 @@ def investigate(case: Case, folder: Path, output: Path, ai: AI | None = None,
         test, confirmed = search.path, search.confirmed or case.test_confirmed
 
     runner = make_runner(project, test)
+    runner.crash = crash_in(case.report.output)
     suspects = differences
     if ai and research:
         tell("Ranking the differences")

@@ -9,7 +9,7 @@ import flippoint
 from ai import AI, AIError, Ranking
 from cache import Cache
 from flippoint import investigate
-from gate import check_code, check_failure, compared_values, crash_in
+from gate import check_code, check_failure, check_sides, compared_values, crash_in
 from models import Case, Difference, IssueFacts, Report, Run, Setup, Verdict, WrittenTest
 from project import find_quote, read_files
 from research import NO_EVIDENCE, Research
@@ -71,13 +71,23 @@ def test_ai_does_not_see_tests_or_the_answer():
     assert "bug" not in "".join(FILES.values()).lower()
 
 
+@pytest.mark.parametrize("line, good", [
+    ("assert total([2, 3]) == 5", True), ("x = total([2, 3])\n    assert x == 5", True),
+    ("want = 5\n    assert total([2, 3]) == want", True), ("assert total(1) == -5", True),
+    ("assert 6 == total([2, 3])", False), ("x = 6\n    assert x == total([2, 3])", False),
+    ("assert total([2, 3]) != 6", False), ("assert total(1) == total(2)", False),
+])
+def test_result_is_left_and_expected_is_right(line, good):
+    assert (check_sides(f"def test_a():\n    {line}") == "") is good
+
+
 def fail(message, kind="AssertionError"):
     return [Run(outcome="FAIL", error_type=kind, message=message)]
 
 
 @pytest.mark.parametrize("message, report, matches", [
     ("assert 2027 == 2026\n +  where 2027 = f()", {"actual": "2027", "expected": "2026"}, True),
-    ("assert 2026 == 2027", {"actual": "2027", "expected": "2026"}, True),
+    ("assert 2026 == 2027", {"actual": "2027", "expected": "2026"}, False),
     ("assert 2025 == 2026", {"actual": "2027", "expected": "2026"}, False),
     ("assert 2027 == 2028", {"actual": "2027", "expected": "2026"}, False),
     ("assert 16777216.0 == 16777217", {"actual": "16777216", "expected": "16777217.0"}, True),
