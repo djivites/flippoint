@@ -29,6 +29,7 @@ from ai import AI, AIError
 from cache import Cache
 from flippoint import investigate
 from flips import find_switch, list_differences
+from gate import crash_in
 from models import Case, FlipResult, Report, Result, Setup, Verdict
 from project import read_files
 from research import Research
@@ -113,9 +114,10 @@ def run_one(item: planted.Planted, folder: Path) -> dict:
     }
     if result.flips and result.flips.switch and result.flips.switch.kind == "package":
         # Repeat the search in the plain order, to see what the ranking saved.
-        plain = find_switch(Runner(folder / "app", folder / "test_issue.py"), case.working, case.reporter, differences)
-        if plain.switch:
-            answer |= {"runs_ranked": flip_runs(result.flips), "runs_unranked": flip_runs(plain)}
+        runner = Runner(folder / "app", folder / "test_issue.py")
+        runner.crash = crash_in(case.report.output)
+        plain = find_switch(runner, case.working, case.reporter, differences)
+        answer |= {"runs_ranked": flip_runs(result.flips), "runs_unranked": flip_runs(plain)}
     return answer
 
 
