@@ -111,15 +111,49 @@ class Flip(BaseModel):
     removed: list[Run] = []
 
 
+class PairRow(BaseModel):
+    """One line of the four-run table, on the working setup."""
+
+    first_on: bool
+    second_on: bool
+    runs: list[Run]
+
+
+class Pair(BaseModel):
+    """Two differences that explain the bug."""
+
+    first: Difference
+    second: Difference
+    # together: both are needed. either: each one alone causes the bug.
+    kind: Literal["together", "either"]
+    table: list[PairRow]
+    # The reporter's setup without both differences.
+    removed: list[Run]
+
+
 class FlipResult(BaseModel):
     working_runs: list[Run]
     reporter_runs: list[Run]
     flips: list[Flip] = []
+    pair: Pair | None = None
+    pair_note: str = ""
     untested: list[Difference] = []
 
     @property
     def switch(self) -> Difference | None:
         return next((f.difference for f in self.flips if f.status == "switch"), None)
+
+    @property
+    def causes(self) -> list[Difference]:
+        """The proven switch, both parts of a proven pair, or nothing."""
+        if self.switch:
+            return [self.switch]
+        return [self.pair.first, self.pair.second] if self.pair else []
+
+    @property
+    def cause_text(self) -> str:
+        word = " or " if self.pair and self.pair.kind == "either" else " and "
+        return word.join(str(cause) for cause in self.causes)
 
 
 class OffsetResult(BaseModel):
