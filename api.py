@@ -23,7 +23,7 @@ from ai import AI, AIError
 from cache import Cache
 from flip_point import expected_places, label
 from flippoint import RESULTS, ROOT, Tell, approve, investigate, rerun_command, retest, save
-from flips import summarize
+from flips import list_differences, summarize
 from github_issue import IssueError, load_issue
 from models import Case, Report, Run, Setup, Verdict
 from research import Research
@@ -55,6 +55,7 @@ class Job(BaseModel):
     messages: list[str] = []
     record: int | None = None
     error: str = ""
+    case: dict | None = None  # so the page can draw the switches while the tests run
 
 
 class Jobs:
@@ -65,8 +66,8 @@ class Jobs:
         self._lock = threading.Lock()
         self._pool = ThreadPoolExecutor(1)
 
-    def start(self, work: Callable[[Tell], int]) -> Job:
-        job = Job(id=uuid.uuid4().hex)
+    def start(self, work: Callable[[Tell], int], case: Case | None = None) -> Job:
+        job = Job(id=uuid.uuid4().hex, case=case and case_view(case))
         with self._lock:
             finished = [key for key, old in self._jobs.items() if old.state in ("done", "failed")]
             for key in finished[:max(0, len(self._jobs) + 1 - MAX_JOBS)]:
@@ -163,7 +164,9 @@ def case_view(case: Case) -> dict:
     report = case.report
     return {"issue": case.issue, "expected": report.expected, "actual": report.actual, "command": report.command,
             "skipped": report.skipped_packages, "working": case.working.model_dump(),
-            "reporter": report.setup.model_dump()}
+            "reporter": report.setup.model_dump(),
+            "switches": [{"text": str(d), **d.model_dump()}
+                         for d in list_differences(case.working, report.setup)]}
 
 
 def record_view(record: Record) -> dict:
@@ -207,7 +210,7 @@ def record_view(record: Record) -> dict:
             "label": label(point.fails_at) if point.fails_at is not None else None, "note": point.note,
             "passes": label(point.passes_at) if point.passes_at is not None else None,
             "places": expected_places(point),
-            "offsets": [{"label": label(t.minutes), "outcome": t.outcome, "starts": t.minutes == point.fails_at}
+            "offsets": [{"label": label(t.minutes), "minutes": t.minutes, "outcome": t.outcome, "starts": t.minutes == point.fails_at}
                         for t in point.tested]}
     if result.workaround:
         view["workaround"] = {"setting": result.workaround.setting, "works": result.workaround.works,
@@ -281,7 +284,7 @@ def create_app(store: Store | None = None, jobs: Jobs | None = None) -> FastAPI:
             cache, output = Cache(), new_folder()
             result = investigate(case, folder, output, AI(cache), Research(cache), tell=tell)
             return save(case, folder, output, result, store)
-        return jobs.start(work)
+        return jobs.start(work, case)
 
     @app.get("/api/jobs/{number}")
     def job(number: str) -> Job:
@@ -308,7 +311,7 @@ def create_app(store: Store | None = None, jobs: Jobs | None = None) -> FastAPI:
         def work(tell: Tell) -> int:
             approve(record, store, tell=tell, ai=optional_ai())
             return number
-        return jobs.start(work)
+        return jobs.start(work, record.case)
 
     @app.post("/api/investigations/{number}/test", status_code=202)
     def edit_test(number: int, body: EditedTest) -> Job:
@@ -319,7 +322,7 @@ def create_app(store: Store | None = None, jobs: Jobs | None = None) -> FastAPI:
             if new is None:
                 raise Rejected(f"The proof gate rejected your test. {reason}")
             return new
-        return jobs.start(work)
+        return jobs.start(work, record.case)
 
     if PAGE.is_dir():
         app.mount("/", StaticFiles(directory=PAGE, html=True))

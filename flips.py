@@ -104,6 +104,7 @@ def find_switch(runner: RunsTests, working: Setup, reporter: Setup,
              and reference.outcome == "FAIL")
     if ready:
         for difference in suspects:
+            tell(f"Testing {difference}")
             flip = try_difference(runner, working, reporter, difference, reference)
             result.flips.append(flip)
             tell(f"{difference}: {flip.status}")

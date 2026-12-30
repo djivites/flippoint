@@ -160,3 +160,32 @@ def test_capture_script_download(client):
 def test_issue_errors(client):
     reply = client.post("/api/issue", json={"link": "https://example.com"})
     assert reply.status_code == 400 and "github.com" in reply.json()["detail"]
+
+
+def test_page_can_draw_the_switches(client):
+    switches = {d["id"]: d["switches"] for d in client.get("/api/demos").json()}
+    assert [s["name"] for s in switches["invoice"]] == ["Python", "packaging", "timezone"]
+    assert switches["totals"][5]["text"] == "numpy: 1.26.4 -> 2.0.0"
+    assert switches["totals"][5]["working"] == "1.26.4" and len(switches["totals"]) == 12
+
+
+def test_running_job_says_what_it_tests(client, store, tmp_path):
+    """web/lib/board.ts reads these messages to move the switches, so their wording is fixed."""
+    number = add(store, tmp_path, example(Verdict.NEED_INFO))
+    job = finish(client, client.post(f"/api/investigations/{number}/approve"))
+    assert [s["name"] for s in job["case"]["switches"]] == ["Python", "packaging", "timezone"]
+    assert "Working setup: PASS. Reporter's setup: FAIL" in job["messages"]
+    zone = "timezone: UTC -> Asia/Kolkata"
+    assert job["messages"].index(f"Testing {zone}") + 1 == job["messages"].index(f"{zone}: switch")
+
+
+def test_group_messages(tmp_path):
+    class Both(FakeRunner):
+        def repeat(self, setup, times=3):
+            return [FAIL if setup.tz != "UTC" and setup.python == "3.13" else PASS] * times
+
+    said = []
+    investigate(demo_case(), FOLDER, tmp_path / "x", make_runner=Both, tell=said.append)
+    assert "No single switch. Testing groups of differences" in said
+    assert any(text.startswith("Added ") and text.endswith((": FAIL", ": not FAIL")) for text in said)
+    assert "Pair proven: Python and timezone" in said
