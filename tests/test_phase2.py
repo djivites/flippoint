@@ -196,6 +196,9 @@ class WriterAI:
     def write_test(self, *_):
         return WrittenTest(code=self.codes.pop(0), expected_behaviour="x", source_quote=self.quote)
 
+    def where_to_look(self, *_):
+        raise AIError("not needed here")
+
     def rewrite_test(self, facts, report, files, rejected, reason):
         self.reasons.append(reason)
         return self.write_test()
