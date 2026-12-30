@@ -18,8 +18,9 @@ from cache import Cache
 from flip_point import check_workaround, expected_places, find_flip_point, label
 from flips import find_switch, list_differences, summarize
 from gate import check_code, check_runs, check_sides, crash_in
+from groups import find_pair
 from location import where_to_look
-from models import Attempt, Case, IssueFacts, Report, Result, Run, Verdict
+from models import Attempt, Case, IssueFacts, Pair, Report, Result, Run, Verdict
 from project import find_quote, read_files
 from research import Research
 from runner import Runner
@@ -130,19 +131,31 @@ def investigate(case: Case, folder: Path, output: Path, ai: AI | None = None,
         result.notes += notes
         suspects = [suspect.difference for suspect in result.suspects]
     flips = result.flips = find_switch(runner, case.working, case.reporter, suspects, tell)
+    if decide(flips, True) is Verdict.SWITCH_NOT_FOUND:
+        find_pair(runner, case.working, case.reporter, suspects, flips, tell)
     result.test_confirmed = confirmed
     result.verdict = decide(flips, confirmed)
     # An AI-written test that fails everywhere may simply be wrong.
     result.needs_human_check = (result.verdict is Verdict.FAILS_EVERYWHERE
                                 and not case.test_confirmed)
     if result.verdict is Verdict.SWITCH_FOUND:
-        if flips.switch.kind == "timezone":
+        # With two separate causes, no offset alone can stop the bug, so there is no boundary to find.
+        separate = flips.pair is not None and flips.pair.kind == "either"
+        zone = next((cause for cause in flips.causes if cause.kind == "timezone"), None)
+        if zone and not separate:
             result.flip_point = find_flip_point(
-                runner, case.reporter, flips.switch, flips.reporter_runs[0], tell)
-        result.workaround = check_workaround(runner, case.reporter, flips.switch)
+                runner, case.reporter, zone, flips.reporter_runs[0], tell)
+        # When both causes are needed, undoing one is enough. A timezone change affects the whole app,
+        # so it is the last choice.
+        fixes = ([flips.causes] if separate else
+                 [[cause] for cause in sorted(flips.causes, key=lambda c: c.kind == "timezone")])
+        for fix in fixes:
+            result.workaround = check_workaround(runner, case.reporter, *fix)
+            if result.workaround.works:
+                break
         tell(f"Workaround {result.workaround.setting}: "
              f"{'works' if result.workaround.works else 'does not work'}")
-        result.location = where_to_look(case.report, flips.switch, flips.reporter_runs[0].message, files, ai)
+        result.location = where_to_look(case.report, flips.cause_text, flips.reporter_runs[0].message, files, ai)
     return result
 
 
@@ -230,16 +243,29 @@ def show_flips(result: Result) -> None:
             print(f"    removed from the reporter's setup: {summarize(flip.removed)} {len(flip.removed)} of 3")
         elif flip.note:
             print(f"    {flip.note.splitlines()[-1]}")
+    if flips.pair:
+        show_pair(flips.pair)
+    elif flips.pair_note:
+        print(f"\nTwo causes: {flips.pair_note}")
     if flips.untested:
         print(f"  not tested     {', '.join(d.name for d in flips.untested)}")
 
 
+def show_pair(pair: Pair) -> None:
+    print("\nTwo causes" + (", both needed" if pair.kind == "together" else ", either one is enough"))
+    print(f"  A = {pair.first}\n  B = {pair.second}")
+    for row in pair.table:
+        on = lambda value: "on " if value else "off"
+        print(f"    A {on(row.first_on)}  B {on(row.second_on)}  {summarize(row.runs)} {len(row.runs)} of 3")
+    print(f"    both removed from the reporter's setup: {summarize(pair.removed)} {len(pair.removed)} of 3")
+
+
 def show_switch(result: Result) -> None:
-    print(f"Switch:     {result.flips.switch}")
+    print(f"Switch:     {result.flips.cause_text}")
     point = result.flip_point
     if point and point.fails_at is not None:
         print(f"Flip point: {label(point.fails_at)} (passes at {label(point.passes_at)})")
-        print("            Valid for the time fixed in the test. At other times the boundary moves.")
+        print("            Valid for the input and time in this test. With others, the boundary can move.")
         places = expected_places(point)
         if places:
             print(f"            Expected to be affected, not tested: {', '.join(places)}")

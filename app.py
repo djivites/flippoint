@@ -241,7 +241,7 @@ def show_switch(result: Result) -> None:
     point = result.flip_point
     switch, start, fix = st.columns(3)
     switch.caption("Switch")
-    switch.text(str(result.flips.switch))
+    switch.text(result.flips.cause_text)
     if point:
         start.caption("Flip point")
         start.text(label(point.fails_at) if point.fails_at is not None else point.note)
@@ -251,7 +251,7 @@ def show_switch(result: Result) -> None:
         fix.text("Passed 3 of 3 on the reporter's setup" if result.workaround.works else "Does not work")
     if point:
         show_offsets(result)
-        st.caption("The flip point holds for the time fixed in the test. It moves at other times of day.")
+        st.caption("The flip point holds for the input and time in this test. With others, it can move.")
         places = expected_places(point)
         if places:
             st.caption(f"Expected to be affected, not tested: {', '.join(places)}.")

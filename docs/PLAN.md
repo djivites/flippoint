@@ -8,16 +8,16 @@ Every PRD requirement is in scope. The PRD's Streamlit page is replaced by a Nex
 | 1 | Runner, flips, flip point, workaround | R1 to R5 | Done |
 | 2 | AI tests, proof gate, research, seven verdicts | R6 to R9 | Done |
 | 3 | Capture script, GitHub issues, proof card, where to look | R10, R11, R13 | Done, page to be replaced in phase 5 |
-| 4 | Find and prove a pair of causes | R12 | Next |
-| 5 | FastAPI backend and Next.js frontend | R10, R11, R12, R13 | |
+| 4 | Find and prove a pair of causes | R12 | Done |
+| 5 | FastAPI backend and Next.js frontend | R10, R11, R12, R13 | Next |
 | 6 | Evaluation, README, demo script, submission | Quality targets | |
 
 ## Phase 4: two causes
 
-- [ ] Split the differences into groups and shrink the failing group (`groups.py`)
-- [ ] Prove the pair and show the four-run table
-- [ ] Let check 6 of the verdict accept a proven pair
-- [ ] Add a planted two-cause demo
+- [x] Split the differences into groups and shrink the failing group (`groups.py`)
+- [x] Prove the pair and show the four-run table
+- [x] Let check 6 of the verdict accept a proven pair
+- [x] Add a planted two-cause demo
 
 Exit check: a planted two-cause bug is found and proven.
 

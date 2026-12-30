@@ -11,7 +11,8 @@ pytestmark = pytest.mark.docker
 GOOD = Setup(python="3.12", packages={"packaging": "24.2"}, tz="UTC")
 BAD = Setup(python="3.13", packages={"packaging": "25.0"}, tz="Asia/Kolkata")
 MISSING = BAD.model_copy(update={"packages": {"packaging": "0.0.999"}})
-OLD_PYTHON = "sys.version_info >= (3, 13)"
+NEW_PYTHON = "sys.version_info >= (3, 13)"
+NEW_PACKAGE = "version('packaging') == '25.0'"
 INDIA = "time.timezone == -19800"
 
 
@@ -35,13 +36,13 @@ class ChangingRunner(Runner):
     ("False", BAD, True, Runner, Verdict.NOT_REPRODUCED),
     (INDIA, BAD, False, Runner, Verdict.NEED_INFO),
     ("True", BAD, True, Runner, Verdict.FAILS_EVERYWHERE),
-    (f"{OLD_PYTHON} and {INDIA}", BAD, True, Runner, Verdict.SWITCH_NOT_FOUND),
-    (OLD_PYTHON, BAD, True, Runner, Verdict.SWITCH_FOUND),
+    (f"{NEW_PYTHON} and {NEW_PACKAGE} and {INDIA}", BAD, True, Runner, Verdict.SWITCH_NOT_FOUND),
+    (NEW_PYTHON, BAD, True, Runner, Verdict.SWITCH_FOUND),
 ], ids=lambda value: value.name if isinstance(value, Verdict) else "")
 def test_each_verdict(tmp_path, bug, reporter, confirmed, runner, verdict):
     project = tmp_path / "app"
     project.mkdir()
-    (project / "app.py").write_text(f"import sys, time\ndef broken(): return {bug}\n")
+    (project / "app.py").write_text(f"import sys, time\nfrom importlib.metadata import version\ndef broken(): return {bug}\n")
     (tmp_path / "test_app.py").write_text(
         "from app import broken\ndef test_a(): assert broken() == False\n")
     case = Case(issue="x", project="app", test="test_app.py", test_confirmed=confirmed,

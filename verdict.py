@@ -17,7 +17,7 @@ def decide(result: FlipResult, test_confirmed: bool) -> Verdict:
         return Verdict.NEED_INFO
     if working != "PASS":
         return Verdict.FAILS_EVERYWHERE
-    if result.switch is None:
+    if not result.causes:
         return Verdict.SWITCH_NOT_FOUND
     return Verdict.SWITCH_FOUND
 

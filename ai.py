@@ -126,10 +126,10 @@ class AI:
         return self.ask(RANK, data, Ranking)
 
 
-    def where_to_look(self, code: dict[str, str], switch: Difference, failure: str) -> Location:
+    def where_to_look(self, code: dict[str, str], switch: str, failure: str) -> Location:
         numbered = {name: "\n".join(f"{i}: {line}" for i, line in enumerate(text.splitlines(), 1))
                     for name, text in code.items()}
-        return self.ask(LOCATE, {"files": numbered, "switch": str(switch), "failure": failure}, Location)
+        return self.ask(LOCATE, {"files": numbered, "switch": switch, "failure": failure}, Location)
 
 
 def evidence(report: Report) -> dict:

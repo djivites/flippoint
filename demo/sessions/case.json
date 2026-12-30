@@ -1,0 +1,33 @@
+{
+  "issue": "Session length is sometimes off by one second",
+  "project": "app",
+  "working": {
+    "python": "3.12",
+    "packages": {
+      "certifi": "2024.2.2",
+      "click": "8.1.7",
+      "idna": "3.6",
+      "numpy": "1.26.4",
+      "six": "1.16.0"
+    },
+    "tz": "UTC"
+  },
+  "report": {
+    "command": "python sessions.py 16760000 16760001",
+    "expected": "1",
+    "actual": "0",
+    "output": "0",
+    "os": "Linux",
+    "setup": {
+      "python": "3.12",
+      "packages": {
+        "certifi": "2024.8.30",
+        "click": "8.1.8",
+        "idna": "3.10",
+        "numpy": "2.0.0",
+        "six": "1.17.0"
+      },
+      "tz": "Asia/Kolkata"
+    }
+  }
+}

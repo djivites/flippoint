@@ -4,7 +4,7 @@ import re
 
 from ai import AI, AIError
 from gate import crash_in
-from models import Difference, Location, Report
+from models import Location, Report
 
 
 def verified(location: Location | None, files: dict[str, str]) -> Location | None:
@@ -37,7 +37,7 @@ def from_traceback(output: str, files: dict[str, str]) -> Location | None:
     return None
 
 
-def where_to_look(report: Report, switch: Difference, failure: str, files: dict[str, str],
+def where_to_look(report: Report, switch: str, failure: str, files: dict[str, str],
                   ai: AI | None) -> Location | None:
     if crash_in(report.output):
         return from_traceback(report.output, files)

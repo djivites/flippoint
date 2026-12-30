@@ -32,12 +32,13 @@ def error(kind: str, message: str) -> Run:
 
 def dockerfile(setup: Setup) -> str:
     packages = {**TEST_TOOLS, **setup.packages}
-    install = ["uv", "pip", "install", "--system", "--no-cache", "--only-binary", ":all:"]
+    install = ["uv", "pip", "install", "--system", "--link-mode", "copy", "--only-binary", ":all:"]
     install += [f"{name}=={version}" for name, version in sorted(packages.items())]
     return (
         f"FROM python:{setup.python}-slim\n"
         'RUN ["pip", "install", "--no-cache-dir", "--only-binary", ":all:", "uv"]\n'
-        f"RUN {json.dumps(install)}\n"
+        # Builds share downloaded packages. The cache is not part of the image.
+        f"RUN --mount=type=cache,target=/root/.cache/uv {json.dumps(install)}\n"
     )
 
 

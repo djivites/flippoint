@@ -113,17 +113,20 @@ def expected_places(point: FlipPoint) -> list[str]:
             and (minutes >= point.fails_at if later else minutes <= point.fails_at)]
 
 
-def check_workaround(runner: RunsTests, reporter: Setup, difference: Difference) -> Workaround:
-    """Test the known-good value on the reporter's setup.
+def check_workaround(runner: RunsTests, reporter: Setup, *differences: Difference) -> Workaround:
+    """Test the known-good values on the reporter's setup.
 
     The nearest passing offset is not used: it passes only at the time fixed in the test,
     and the bug would return a few minutes later.
     """
-    runs = runner.repeat(with_value(reporter, difference, difference.working), 3)
-    name = "TZ" if difference.kind == "timezone" else difference.name
-    if difference.working is None:
-        setting = f"uninstall {name}"
-    else:
-        equals = "==" if difference.kind == "package" else "="
-        setting = f"{name}{equals}{difference.working}"
-    return Workaround(setting=setting, works=summarize(runs) == "PASS", runs=runs)
+    setup, settings = reporter, []
+    for difference in differences:
+        setup = with_value(setup, difference, difference.working)
+        name = "TZ" if difference.kind == "timezone" else difference.name
+        if difference.working is None:
+            settings.append(f"uninstall {name}")
+        else:
+            equals = "==" if difference.kind == "package" else "="
+            settings.append(f"{name}{equals}{difference.working}")
+    runs = runner.repeat(setup, 3)
+    return Workaround(setting=" and ".join(settings), works=summarize(runs) == "PASS", runs=runs)
