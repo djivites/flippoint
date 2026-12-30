@@ -54,6 +54,35 @@ python flippoint.py demo/invoice/case.json --check-test demo/invoice/bad_test.py
 
 `demo/invoice/case_hand_test.json` runs the timezone demo with a hand-written test and no AI.
 
+## Use the page
+
+```
+python -m streamlit run app.py
+```
+
+Open http://127.0.0.1:8501. Choose a demo or **My own bug**, then press **Investigate**. The page shows the test, the flips and the proof card, where a maintainer can approve the test and copy the command that repeats the proof. That command needs no AI. Only this computer can open the page, because it can read local folders and start containers.
+
+For your own bug you need:
+
+1. The issue text, or a link to a public GitHub issue.
+2. The reporter's `flippoint-report.json`.
+3. The project's folder on this computer.
+4. A setup where the app works: Python version, packages and timezone.
+
+Finished investigations are kept in `results/flippoint.db`.
+
+## For reporters: capture the bug
+
+Send the reporter the single file `flippoint_capture.py`. It needs only Python 3.8 or newer. They run it with the same Python environment as the failing app:
+
+```
+python flippoint_capture.py -- python invoice.py
+```
+
+It runs the command, asks what they expected, and shows the whole report. It saves `flippoint-report.json` only after they type `yes`, and sends nothing. The home folder path, user name, email addresses and text that looks like a key are removed, but the reporter should still check the preview.
+
+Packages installed from a local folder or that only work on Windows are listed separately and are not tested.
+
 ## AI provider
 
 FlipPoint works with any OpenAI-compatible service. Set `AI_API_KEY`, `AI_BASE_URL` and `AI_MODEL` in `.env`. To compare models on the demo issues:
