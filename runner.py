@@ -41,7 +41,25 @@ def dockerfile(setup: Setup) -> str:
     )
 
 
-def read_report(path: Path, exit_code: int) -> Run:
+def reported_crash(detail: str, crash: tuple[str, str] | None) -> Run | None:
+    """A crash while loading the project is a real failure only if it is the crash that was reported.
+
+    Without this, "No module named 'distutils'" always looks like a broken setup.
+    """
+    # pytest runs in the project folder, so it writes project files as relative paths.
+    if crash is None or not re.search(r"^(?:/project/)?[^/\s:][^\s:]*\.py:\d+: ", detail, re.MULTILINE):
+        return None  # The project's own code must be part of the traceback.
+    kind, text = crash
+    errors = re.findall(r"^E\s+((?:[\w.]+\.)?(\w+)(?:: .*)?)$", detail, re.MULTILINE)
+    if not errors:
+        return None
+    message, found = errors[-1]
+    if found != kind or text not in message:
+        return None
+    return Run(outcome="FAIL", error_type=kind, message=message[:1000])
+
+
+def read_report(path: Path, exit_code: int, crash: tuple[str, str] | None = None) -> Run:
     """Read the pytest XML. The exit code alone cannot tell a broken fixture from a failed test."""
     if path.is_symlink() or not path.is_file():
         return error("NoReport", f"pytest wrote no report (exit code {exit_code})")
@@ -57,7 +75,7 @@ def read_report(path: Path, exit_code: int) -> Run:
         broken = case.find("error")
         if broken is not None:
             detail = f"{broken.get('message', '')}\n{broken.text or ''}"
-            return error("SetupError", detail)
+            return reported_crash(detail, crash) or error("SetupError", detail)
         if case.find("skipped") is not None:
             return error("Skipped", "the test was skipped")
         if failure is None:
@@ -75,7 +93,7 @@ def read_report(path: Path, exit_code: int) -> Run:
     match = re.match(r"([A-Za-z_][\w.]*)(?::|$)", message)
     kind = match.group(1) if match else "AssertionError"
     if kind.split(".")[-1] == "ModuleNotFoundError":
-        return error("ModuleNotFoundError", message)
+        return reported_crash(failure.text or "", crash) or error("ModuleNotFoundError", message)
     return Run(outcome="FAIL", error_type=kind, message=message[:1000])
 
 
@@ -86,6 +104,8 @@ class Runner:
         self.project = Path(project).resolve(strict=True)
         self.test = Path(test).resolve(strict=True)
         self.timeout = timeout
+        # The error type and message the reporter saw, if the app crashed.
+        self.crash: tuple[str, str] | None = None
         self._images: dict[str, str | Run] = {}
 
     def image(self, setup: Setup) -> str | Run:
@@ -154,7 +174,7 @@ class Runner:
             elif done.returncode >= 125:
                 result = error("ContainerError", done.stderr or f"exit code {done.returncode}")
             else:
-                result = read_report(out / "report.xml", done.returncode)
+                result = read_report(out / "report.xml", done.returncode, self.crash)
             return result.model_copy(update={"seconds": seconds})
 
     def repeat(self, setup: Setup, times: int = 3) -> list[Run]:
