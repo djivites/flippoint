@@ -4,7 +4,7 @@ FlipPoint turns a vague bug report into the switch that causes the bug, the valu
 
 ## Setup
 
-You need Python 3.12 or newer and Docker, with Docker running.
+You need Python 3.12 or newer, Node.js 20.9 or newer, and Docker, with Docker running.
 
 Windows (PowerShell):
 
@@ -13,6 +13,8 @@ python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.in
 Copy-Item .env.example .env
 docker pull python:3.12-slim
+npm --prefix web ci
+npm --prefix web run build
 .venv\Scripts\python scripts\check_setup.py
 ```
 
@@ -23,10 +25,12 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.in
 cp .env.example .env
 docker pull python:3.12-slim
+npm --prefix web ci
+npm --prefix web run build
 .venv/bin/python scripts/check_setup.py
 ```
 
-The check should end with `Ready for phase 1.` Fill in the AI provider and Tavily values in `.env` before phase 2.
+The check should end with `Ready.` Fill in the AI provider and Tavily values in `.env`.
 
 `requirements.txt` records the exact versions installed on the Windows development machine.
 
@@ -59,10 +63,10 @@ python flippoint.py demo/invoice/case.json --check-test demo/invoice/bad_test.py
 ## Use the page
 
 ```
-python -m streamlit run app.py
+python api.py
 ```
 
-Open http://127.0.0.1:8501. Choose a demo or **My own bug**, then press **Investigate**. The page shows the test, the flips and the proof card, where a maintainer can approve the test and copy the command that repeats the proof. That command needs no AI. Only this computer can open the page, because it can read local folders and start containers.
+Open http://127.0.0.1:8000. Choose a demo or **My own bug**, then press **Investigate**. The page shows the test, the flips and the proof card. A maintainer can approve the test, edit it and put it through the proof gate again, or copy the command that repeats the proof. That command needs no AI. Only this computer can open the page, because it can read local folders and start containers.
 
 For your own bug you need:
 
@@ -94,6 +98,10 @@ python scripts/compare_models.py MODEL_1 MODEL_2
 ```
 
 The issue, the captured report (without its setup), the project's source files and the package changes are sent to the AI provider. Package names, versions and the symptom are sent to Tavily.
+
+## Work on the page
+
+The page is a Next.js app in `web/`. It is exported as plain files that `api.py` serves. To see changes as you make them, keep `python api.py` running and start `npm --prefix web run dev` in a second terminal, then open http://127.0.0.1:3000.
 
 ## Tests
 
