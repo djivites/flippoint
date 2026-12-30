@@ -70,7 +70,7 @@ def hero() -> None:
 {text(68, 216, "Find the setting that turns a bug on, and prove it.", "white", 'style="font-size:28px;font-weight:560"')}
 {text(68, 288, "Bug report in. The one difference that causes it out,", "white", 'style="font-size:20px"')}
 {text(68, 316, "tested both ways in containers.", "white", 'style="font-size:20px"')}
-<g transform="translate(850 52)">
+<g transform="translate(850 36)">
   <rect width="350" height="112" rx="16" fill="{INK}"/>
   <g class="off">{text(28, 66, "PASS", "", 'style="font-size:52px;font-weight:800;fill:#46dba0"')}{text(30, 94, "The app says 2026", "white")}</g>
   <g class="on" opacity="0">{text(28, 66, "FAIL", "", 'style="font-size:52px;font-weight:800;fill:#ff8a76"')}{text(30, 94, "The app says 2027", "white")}</g>
@@ -181,10 +181,14 @@ def film() -> None:
         index = max(i for i, s in enumerate(stamps) if s <= moment)
         pictures.append(Image.open(files[index]).convert("RGB").resize((960, 600), Image.LANCZOS))
         moment += speed / rate
-    palette = Image.new("RGB", (960, 600 * 4))
+    # A GIF has few colours, so small coloured parts need a reserved place.
+    kept = ["#ffc94d", "#46dba0", "#ff6a52", "#ff8a76", BLUE, INK, "#e4e8ff", "#def2e6", "#fce4de"]
+    palette = Image.new("RGB", (960, 600 * 4 + 60 * len(kept)))
+    for number, colour in enumerate(kept):
+        palette.paste(colour, (0, 2400 + 60 * number, 960, 2460 + 60 * number))
     for number in range(4):
         palette.paste(pictures[(len(pictures) - 1) * number // 3], (0, 600 * number))
-    palette = palette.quantize(96, dither=Image.Dither.NONE)
+    palette = palette.quantize(160, dither=Image.Dither.NONE)
     small = [p.quantize(palette=palette, dither=Image.Dither.NONE) for p in pictures]
     small[0].save(OUT / "demo.gif", save_all=True, append_images=small[1:], duration=1000 // rate, loop=0, optimize=True)
     print(f"demo.gif: {len(small)} pictures, {(OUT / 'demo.gif').stat().st_size / 1e6:.1f} MB")

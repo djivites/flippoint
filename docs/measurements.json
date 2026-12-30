@@ -1,28 +1,113 @@
 {
   "rehearsal_seconds": [
     {
-      "invoice": 22.8,
+      "invoice": 22.1,
       "gate": 1.6,
       "replay": 4.1,
-      "totals": 15.0,
-      "hand": 19.9,
-      "offline": 20.0
+      "totals": 13.6,
+      "sessions": 41.4,
+      "hand": 20.5,
+      "offline": 20.1
     },
     {
-      "invoice": 21.3,
-      "gate": 1.5,
-      "replay": 4.2,
-      "totals": 13.7,
-      "hand": 19.9,
-      "offline": 20.0
-    },
-    {
-      "invoice": 22.1,
-      "gate": 1.5,
+      "invoice": 22.9,
+      "gate": 1.4,
       "replay": 4.1,
-      "totals": 13.5,
-      "hand": 19.9,
-      "offline": 20.0
+      "totals": 13.6,
+      "sessions": 40.5,
+      "hand": 20.5,
+      "offline": 20.1
+    },
+    {
+      "invoice": 20.6,
+      "gate": 1.5,
+      "replay": 4.3,
+      "totals": 12.8,
+      "sessions": 40.2,
+      "hand": 20.5,
+      "offline": 20.1
     }
-  ]
+  ],
+  "invoice_offsets": [
+    {
+      "minutes": -720,
+      "label": "UTC-12:00",
+      "outcome": "PASS"
+    },
+    {
+      "minutes": -300,
+      "label": "UTC-5:00",
+      "outcome": "PASS"
+    },
+    {
+      "minutes": 0,
+      "label": "UTC+0:00",
+      "outcome": "PASS"
+    },
+    {
+      "minutes": 180,
+      "label": "UTC+3:00",
+      "outcome": "PASS"
+    },
+    {
+      "minutes": 210,
+      "label": "UTC+3:30",
+      "outcome": "PASS"
+    },
+    {
+      "minutes": 240,
+      "label": "UTC+4:00",
+      "outcome": "FAIL"
+    },
+    {
+      "minutes": 270,
+      "label": "UTC+4:30",
+      "outcome": "FAIL"
+    },
+    {
+      "minutes": 330,
+      "label": "UTC+5:30",
+      "outcome": "FAIL"
+    },
+    {
+      "minutes": 840,
+      "label": "UTC+14:00",
+      "outcome": "FAIL"
+    }
+  ],
+  "sessions_pair": [
+    {
+      "timezone": false,
+      "numpy": false,
+      "outcome": "PASS"
+    },
+    {
+      "timezone": true,
+      "numpy": false,
+      "outcome": "PASS"
+    },
+    {
+      "timezone": false,
+      "numpy": true,
+      "outcome": "PASS"
+    },
+    {
+      "timezone": true,
+      "numpy": true,
+      "outcome": "FAIL"
+    }
+  ],
+  "film_seconds": 41,
+  "two_cause_first_run_seconds": {
+    "before": 262,
+    "now": 106,
+    "ready": 42
+  },
+  "evaluation_cases": {
+    "One cause": 12,
+    "Two causes": 6,
+    "Fails everywhere": 6,
+    "No bug": 6,
+    "Real GitHub issues": 5
+  }
 }
