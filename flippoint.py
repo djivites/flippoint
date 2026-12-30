@@ -5,7 +5,9 @@ python flippoint.py demo/invoice/case.json --check-test demo/invoice/bad_test.py
 """
 
 import argparse
+import shutil
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -16,15 +18,18 @@ from cache import Cache
 from flip_point import check_workaround, expected_places, find_flip_point, label
 from flips import find_switch, list_differences, summarize
 from gate import check_code, check_runs
+from location import where_to_look
 from models import Attempt, Case, IssueFacts, Report, Result, Run, Verdict
 from project import find_quote, read_files
 from research import Research
 from runner import Runner
+from store import Record, Store
 from verdict import decide, without_a_test
 
 ROOT = Path(__file__).resolve().parent
 RESULTS = ROOT / "results"
 MAX_ATTEMPTS = 3
+Tell = Callable[[str], None]
 # These errors come from the setup, so a new test would not help.
 SETUP_ERRORS = {"BuildError", "BuildTimeout", "DockerError", "ContainerError", "BadTimezone"}
 
@@ -56,7 +61,7 @@ def judge(runner: Runner, code: str, quote: str | None, files: dict[str, str],
 
 
 def find_test(case: Case, project: Path, path: Path, facts: IssueFacts, files: dict[str, str],
-              ai: AI, make_runner=Runner) -> TestSearch:
+              ai: AI, make_runner=Runner, tell: Tell = lambda text: None) -> TestSearch:
     """Ask for a test, up to three times, until the proof gate accepts one."""
     search = TestSearch(path)
     code = reason = ""
@@ -64,12 +69,14 @@ def find_test(case: Case, project: Path, path: Path, facts: IssueFacts, files: d
         written = (ai.rewrite_test(facts, case.report, files, code, reason) if number > 1
                    else ai.write_test(facts, case.report, files))
         code = written.code
+        tell(f"Test {number} written. Putting it through the proof gate")
         path.write_text(code, encoding="utf-8", newline="\n")
         search.state, reason = judge(make_runner(project, path), code, written.source_quote,
                                      files, case.report)
         search.accepted = search.state in ("accepted", "unconfirmed")
         search.attempts.append(Attempt(number=number, code=code, accepted=search.accepted,
                                        reason=reason, source_quote=written.source_quote))
+        tell(f"Test {number} {'accepted' if search.accepted else 'rejected'}. {reason}")
         if search.accepted:
             sourced = find_quote(written.source_quote, files) == "documentation"
             search.confirmed = search.state == "accepted" and sourced
@@ -85,7 +92,8 @@ def find_test(case: Case, project: Path, path: Path, facts: IssueFacts, files: d
 
 
 def investigate(case: Case, folder: Path, output: Path, ai: AI | None = None,
-                research: Research | None = None, make_runner=Runner) -> Result:
+                research: Research | None = None, make_runner=Runner,
+                tell: Tell = lambda text: None) -> Result:
     """Run the whole investigation. `folder` holds the case file."""
     project = folder / case.project
     files = read_files(project)
@@ -99,9 +107,11 @@ def investigate(case: Case, folder: Path, output: Path, ai: AI | None = None,
         if ai is None:
             raise AIError("This case has no test, so it needs the AI")
         output.mkdir(parents=True, exist_ok=True)
+        tell("Reading the issue")
         result.facts = ai.read_issue(case.issue, case.report)
         symptom = result.facts.symptom
-        search = find_test(case, project, output / "test_issue.py", result.facts, files, ai, make_runner)
+        search = find_test(case, project, output / "test_issue.py", result.facts, files, ai,
+                           make_runner, tell)
         result.attempts, result.notes = search.attempts, search.notes
         if not search.accepted:
             result.verdict = without_a_test(search.state)
@@ -111,10 +121,12 @@ def investigate(case: Case, folder: Path, output: Path, ai: AI | None = None,
     runner = make_runner(project, test)
     suspects = differences
     if ai and research:
+        tell("Ranking the differences")
         result.suspects, notes = research.rank(differences, symptom, files, ai)
         result.notes += notes
         suspects = [suspect.difference for suspect in result.suspects]
-    flips = result.flips = find_switch(runner, case.working, case.reporter, suspects)
+    flips = result.flips = find_switch(runner, case.working, case.reporter, suspects, tell)
+    result.test_confirmed = confirmed
     result.verdict = decide(flips, confirmed)
     # An AI-written test that fails everywhere may simply be wrong.
     result.needs_human_check = (result.verdict is Verdict.FAILS_EVERYWHERE
@@ -122,8 +134,50 @@ def investigate(case: Case, folder: Path, output: Path, ai: AI | None = None,
     if result.verdict is Verdict.SWITCH_FOUND:
         if flips.switch.kind == "timezone":
             result.flip_point = find_flip_point(
-                runner, case.reporter, flips.switch, flips.reporter_runs[0])
+                runner, case.reporter, flips.switch, flips.reporter_runs[0], tell)
         result.workaround = check_workaround(runner, case.reporter, flips.switch)
+        tell(f"Workaround {result.workaround.setting}: "
+             f"{'works' if result.workaround.works else 'does not work'}")
+        result.location = where_to_look(case.report, flips.switch, flips.reporter_runs[0].message, files, ai)
+    return result
+
+
+def save(case: Case, folder: Path, output: Path, result: Result, store: Store) -> int:
+    """Save the result, and a case file that repeats the same proof without the AI."""
+    output.mkdir(parents=True, exist_ok=True)
+    (output / "result.json").write_text(result.model_dump_json(indent=2), encoding="utf-8")
+    test = output / "test_issue.py"
+    if case.test and (folder / case.test).resolve() != test.resolve():
+        shutil.copyfile(folder / case.test, test)
+    has_test = result.flips is not None
+    final = case.model_copy(update={
+        "project": str((folder / case.project).resolve()),
+        "test": str(test.resolve()) if has_test else None, "test_confirmed": result.test_confirmed})
+    if has_test:
+        (output / "case.json").write_text(final.model_dump_json(indent=2), encoding="utf-8")
+    return store.add(final, result, output)
+
+
+def rerun_command(output: Path) -> str:
+    return f'python flippoint.py "{output / "case.json"}"'
+
+
+def approve(record: Record, store: Store, make_runner=Runner, tell: Tell = lambda text: None) -> Result:
+    """The maintainer accepts the test and its expected value."""
+    case = record.case.model_copy(update={"test_confirmed": True})
+    old = record.result
+    if old.verdict is Verdict.NEED_INFO:
+        # The switch may already be proven, but the flip point and workaround were never tested.
+        new = investigate(case, Path(record.folder), Path(record.folder), make_runner=make_runner, tell=tell)
+        result = new.model_copy(update={
+            "facts": old.facts, "attempts": old.attempts, "suspects": old.suspects})
+    else:
+        result = old.model_copy(update={"test_confirmed": True, "needs_human_check": False})
+    result.approved = True
+    store.update(record.id, case, result)
+    folder = Path(record.folder)
+    (folder / "case.json").write_text(case.model_dump_json(indent=2), encoding="utf-8")
+    (folder / "result.json").write_text(result.model_dump_json(indent=2), encoding="utf-8")
     return result
 
 
@@ -194,6 +248,9 @@ def show_switch(result: Result) -> None:
         print(f"Workaround: {result.workaround.setting} ({state})")
         if result.workaround.setting.startswith("TZ="):
             print("            This changes every time the app shows.")
+    if result.location:
+        print(f"Look at:    {result.location.file}, line {result.location.line}: {result.location.text.strip()}")
+        print(f"            Suspected, not proven. {result.location.reason}")
 
 
 def main() -> int:
@@ -225,8 +282,9 @@ def main() -> int:
         print(f"Stopped, no verdict: {error}")
         return 1
     show(result)
-    output.mkdir(parents=True, exist_ok=True)
-    (output / "result.json").write_text(result.model_dump_json(indent=2), encoding="utf-8")
+    save(case, path.parent, output, result, Store())
+    if result.flips:
+        print(f"\nRun the proof again:\n  {rerun_command(output)}")
     print(f"\n{cache.calls} new AI and search requests. Saved to {output}")
     return 0
 
