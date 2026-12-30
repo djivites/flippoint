@@ -4,7 +4,7 @@ import re
 from collections.abc import Callable
 from typing import Protocol
 
-from models import Difference, Flip, FlipResult, Run, Setup, Summary
+from backend.models import Difference, Flip, FlipResult, Run, Setup, Summary
 
 
 class RunsTests(Protocol):
@@ -18,12 +18,17 @@ def summarize(runs: list[Run]) -> Summary:
     return outcomes.pop() if len(outcomes) == 1 else "FLAKY"
 
 
+def without_places(text: str) -> str:
+    """Remove what differs between machines: install paths after import errors, and memory addresses."""
+    text = re.sub(r" \((?:/|~|[A-Za-z]:[\\/])[^()]*\)", "", text)
+    return re.sub(r"0x[0-9a-fA-F]+", "0x", text)
+
+
 def same_failure(runs: list[Run], reference: Run) -> bool:
     """True if every run failed in the same way as the reporter's setup."""
 
     def signature(run: Run) -> tuple[str, str, str]:
-        # Memory addresses change on every run.
-        return run.outcome, run.error_type, re.sub(r"0x[0-9a-fA-F]+", "0x", run.message)
+        return run.outcome, run.error_type, without_places(run.message)
 
     return bool(runs) and all(signature(run) == signature(reference) for run in runs)
 
@@ -81,8 +86,6 @@ def try_difference(runner: RunsTests, working: Setup, reporter: Setup,
     return Flip(difference=difference, status=status, note=note, added=added, removed=removed)
 
 
-
-
 def find_switch(runner: RunsTests, working: Setup, reporter: Setup,
                 suspects: list[Difference] | None = None,
                 tell: Callable[[str], None] = lambda text: None) -> FlipResult:
@@ -99,6 +102,7 @@ def find_switch(runner: RunsTests, working: Setup, reporter: Setup,
              and reference.outcome == "FAIL")
     if ready:
         for difference in suspects:
+            tell(f"Testing {difference}")
             flip = try_difference(runner, working, reporter, difference, reference)
             result.flips.append(flip)
             tell(f"{difference}: {flip.status}")

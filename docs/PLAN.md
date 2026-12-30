@@ -10,11 +10,11 @@ Every PRD requirement is in scope. The PRD's Streamlit page is replaced by a Nex
 | 3 | Capture script, GitHub issues, proof card, where to look | R10, R11, R13 | Done |
 | 4 | Find and prove a pair of causes | R12 | Done |
 | 5 | FastAPI backend and Next.js frontend | R10, R11, R12, R13 | Done |
-| 6 | Evaluation, README, demo script, submission | Quality targets | Next |
+| 6 | Evaluation, README, demo script, submission | Quality targets | In progress |
 
 ## Phase 4: two causes
 
-- [x] Split the differences into groups and shrink the failing group (`groups.py`)
+- [x] Split the differences into groups and shrink the failing group (`backend/proof/groups.py`)
 - [x] Prove the pair and show the four-run table
 - [x] Let check 6 of the verdict accept a proven pair
 - [x] Add a planted two-cause demo
@@ -32,11 +32,15 @@ Exit check: someone outside the team goes from issue to proof card without help.
 
 ## Phase 6: evaluate and submit
 
-- [ ] 30 planted cases: 12 one cause, 6 two causes, 6 fail everywhere, 6 no bug
-- [ ] 3 to 5 real, solved GitHub issues, with their own threads hidden from Tavily
-- [ ] Report correct verdicts by type, false "Switch found" verdicts, test runs with and without Tavily ranking, and the AI's answers without running anything
-- [ ] README with setup, limits and prior work
-- [ ] Demo script, backup video and three rehearsals
+- [x] 30 planted cases: 12 one cause, 6 two causes, 6 fail everywhere, 6 no bug
+- [x] 3 to 5 real, solved GitHub issues, with their own threads hidden from Tavily
+- [x] Three trial cases on Groq
+- [ ] Full run on the final AI provider: report correct verdicts by type, false "Switch found" verdicts, test runs with and without Tavily ranking, and the AI's answers without running anything
+- [x] 3D console and globe on the page, driven by real results
+- [x] README with setup, limits and prior work
+- [x] Demo script, with a tool that performs and times it (`scripts/rehearse.py`)
+- [ ] Backup video, and three rehearsals by the people presenting
+- [ ] Put the final scores in the README and the demo script
 - [ ] Switch to Nebius and retest
 
 Exit check: the project runs from a fresh clone using only the README.

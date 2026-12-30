@@ -2,9 +2,9 @@
 
 import pytest
 
-from flippoint import investigate
-from models import Case, Report, Setup, Verdict
-from runner import Runner
+from backend.investigation import investigate
+from backend.models import Case, Report, Setup, Verdict
+from backend.proof.runner import Runner
 
 pytestmark = pytest.mark.docker
 

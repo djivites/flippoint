@@ -1,20 +1,30 @@
 """Fast tests of the capture script, GitHub links, storage and location."""
 
 import ast
-import json
 import sys
 from pathlib import Path
 
 import pytest
 
-import api
-import flippoint_capture as capture
-import github_issue
-from flippoint import approve, investigate, save
-from location import from_traceback, verified, where_to_look
-from models import (Case, Difference, FlipResult, Flip, Location, Report, Result, Run, Setup, Verdict,
-                    Workaround)
-from store import Store
+from backend import server as api
+from backend.investigation import approve, investigate, save
+from backend.models import (
+    Case,
+    Difference,
+    Flip,
+    FlipResult,
+    Location,
+    Report,
+    Result,
+    Run,
+    Setup,
+    Verdict,
+    Workaround,
+)
+from backend.services import github_issue
+from backend.services.location import from_traceback, verified, where_to_look
+from backend.storage.store import Store
+from capture import flippoint_capture as capture
 
 ROOT = Path(__file__).parent.parent
 PASS, FAIL = Run(outcome="PASS"), Run(outcome="FAIL", error_type="AssertionError", message="assert 2027 == 2026")
@@ -73,7 +83,7 @@ def test_everything_saved_was_shown_first(tmp_path, monkeypatch, capsys):
 
 
 def test_capture_uses_only_the_standard_library():
-    tree = ast.parse((ROOT / "flippoint_capture.py").read_text(encoding="utf-8"))
+    tree = ast.parse((ROOT / "capture" / "flippoint_capture.py").read_text(encoding="utf-8"))
     names = {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
     names |= {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
     assert {n.split(".")[0] for n in names} <= sys.stdlib_module_names

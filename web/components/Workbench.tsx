@@ -3,39 +3,13 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { api, message, type Demo, type Job, type OwnBug, type RecordView, type Summary } from "@/lib/api";
+import HowItWorks from "./HowItWorks";
 import { Section, Switch } from "./Parts";
 import ReportForm from "./ReportForm";
 import Result from "./Result";
+import { IdleStage, ResultStage, RunStage } from "./Stage";
 
 const POLL_MS = 700;
-
-function Progress({ job }: { job: Job }) {
-  const waiting = job.state === "waiting";
-  return (
-    <div className="progress">
-      <h2>{waiting ? "Waiting for another investigation to finish" : "Investigating"}</h2>
-      <p className="hint">Tests run in locked-down containers. New ones can take a minute to build.</p>
-      <ol role="log" aria-label="Progress">
-        {job.messages.map((text, index) => (
-          <li key={index}>{text}</li>
-        ))}
-      </ol>
-    </div>
-  );
-}
-
-function Empty() {
-  return (
-    <div className="empty">
-      <h2>Which setting turns the bug on?</h2>
-      <p>
-        FlipPoint rebuilds a setup that works and the reporter&apos;s setup, then changes one thing at a time until
-        the bug turns on. It only names a switch it has proven both ways.
-      </p>
-      <p>Choose a demo and press Investigate to see it work.</p>
-    </div>
-  );
-}
 
 export default function Workbench() {
   const router = useRouter();
@@ -48,8 +22,11 @@ export default function Workbench() {
   const [record, setRecord] = useState<RecordView | null>(null);
   const [job, setJob] = useState<Job | null>(null);
   const [error, setError] = useState("");
+  const [source, setSource] = useState("invoice");
+  const [guess, setGuess] = useState<{ issue: string; text: string } | null>(null);
 
   const busy = jobId !== null && !(job?.id === jobId && job.state === "failed");
+  const demo = demos.find((item) => item.id === source);
   const shownJob = job?.id === jobId ? job : null;
   const shownRecord = record && String(record.id) === recordId ? record : null;
 
@@ -115,14 +92,21 @@ export default function Workbench() {
   );
 
   const start = async (body: { demo: string } | { own: OwnBug }) => follow(await api.start(body));
+  const chooseSource = (id: string) => {
+    setSource(id);
+    setGuess(null);
+    if (recordId) router.push("/");
+  };
   const act = (request: Promise<Job>) => request.then(follow, (problem) => setError(message(problem)));
 
   return (
     <div className="page">
       <header>
         <h1>
-          <Switch on />
-          FlipPoint
+          <button type="button" onClick={() => router.push("/")}>
+            <Switch on />
+            FlipPoint
+          </button>
         </h1>
         <p>Find the setting that turns a bug on, and prove it.</p>
       </header>
@@ -130,7 +114,7 @@ export default function Workbench() {
       <div className="columns">
         <aside>
           <Section number={1} title="Report">
-            <ReportForm demos={demos} busy={busy} onStart={start} />
+            <ReportForm demos={demos} source={source} onSource={chooseSource} busy={busy} onStart={start} />
           </Section>
           {recent.length > 0 && (
             <nav aria-label="Past investigations" className="past">
@@ -164,7 +148,7 @@ export default function Workbench() {
           )}
           {jobId ? (
             shownJob?.state === "failed" ? (
-              <div className="progress">
+              <section className="stage progress">
                 <h2>Stopped, no verdict</h2>
                 <p className="error" role="alert">
                   {shownJob.error}
@@ -172,20 +156,34 @@ export default function Workbench() {
                 <button type="button" onClick={() => router.back()}>
                   Go back
                 </button>
-              </div>
+              </section>
             ) : (
-              shownJob && <Progress job={shownJob} />
+              shownJob && <RunStage job={shownJob} />
             )
           ) : shownRecord ? (
+            <ResultStage
+              key={shownRecord.id}
+              record={shownRecord}
+              guess={guess?.issue === shownRecord.case.issue ? guess.text : null}
+            />
+          ) : (
+            !recordId && (
+              <IdleStage
+                view={demo}
+                guess={guess?.text ?? null}
+                onGuess={(text) => setGuess(text && demo ? { issue: demo.issue, text } : null)}
+              />
+            )
+          )}
+          {!jobId && shownRecord && (
             <Result
               record={shownRecord}
               busy={busy}
               onApprove={() => act(api.approve(shownRecord.id))}
               onEdit={(code) => act(api.editTest(shownRecord.id, code))}
             />
-          ) : (
-            !recordId && <Empty />
           )}
+          {!jobId && !recordId && <HowItWorks />}
         </main>
       </div>
     </div>

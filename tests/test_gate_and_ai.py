@@ -5,14 +5,14 @@ from pathlib import Path
 
 import pytest
 
-import flippoint
-from ai import AI, AIError, Ranking
-from cache import Cache
-from flippoint import investigate
-from gate import check_code, check_failure, check_sides, compared_values, crash_in
-from models import Case, Difference, IssueFacts, Report, Run, Setup, Verdict, WrittenTest
-from project import find_quote, read_files
-from research import NO_EVIDENCE, Research
+from backend import investigation
+from backend.investigation import investigate
+from backend.models import Case, Difference, IssueFacts, Report, Run, Setup, Verdict, WrittenTest
+from backend.proof.gate import check_code, check_failure, check_sides, compared_values, crash_in
+from backend.services.ai import AI, AIError, Ranking
+from backend.services.research import NO_EVIDENCE, Research
+from backend.storage.cache import Cache
+from backend.storage.project import find_quote, read_files
 
 DEMO = Path(__file__).parent.parent / "demo"
 FILES = read_files(DEMO / "invoice" / "app")
@@ -109,6 +109,14 @@ def test_crash_must_match_the_report():
     assert not check_failure(fail("ValueError: bad thing", "ValueError"), report)[0]
 
 
+def test_install_paths_do_not_have_to_match():
+    error = "ImportError: cannot import name 'x' from 'lib' ({})"
+    output = "Traceback (most recent call last):\n" + error.format("C:\\Users\\me\\lib\\__init__.py")
+    report = Report(setup=SETUP, output=output)
+    assert check_failure(fail(error.format("/usr/local/lib/python3.12/lib/__init__.py"), "ImportError"), report)[0]
+    assert not check_failure(fail(error.format("/a").replace("'x'", "'y'"), "ImportError"), report)[0]
+
+
 def test_compared_values_ignores_other_shapes():
     assert compared_values("assert 1 < 2") is None
 
@@ -183,6 +191,12 @@ def test_search_failure_keeps_the_order_and_says_so(tmp_path):
     suspects, notes = Research(Cache(tmp_path), broken).rank([A, B], "s", {}, RankAI())
     assert [s.difference.name for s in suspects] == ["aa", "bb"]
     assert "ConnectionError" in notes[0] and "original order" in notes[1]
+
+
+def test_hidden_pages_are_left_out(tmp_path):
+    ai = RankAI(("aa", "from the thread", "https://x/aa"), ("bb", "real", "https://x/bb"))
+    suspects, _ = Research(Cache(tmp_path), results_for, hidden="https://x/AA").rank([A, B], "s", {}, ai)
+    assert [s.link for s in suspects] == [None, "https://x/bb"]
 
 
 def test_direct_imports_come_first_and_searches_are_limited(tmp_path):
@@ -265,4 +279,4 @@ def test_unsourced_expectation_needs_the_maintainer(tmp_path):
 
 
 def test_attempt_limit_matches_the_prd():
-    assert flippoint.MAX_ATTEMPTS == 3
+    assert investigation.MAX_ATTEMPTS == 3

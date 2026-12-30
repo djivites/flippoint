@@ -14,11 +14,11 @@ sys.path.insert(0, str(ROOT))
 
 from dotenv import load_dotenv
 
-from ai import AI, AIError
-from cache import Cache
-from flippoint import find_test
-from models import Case
-from project import read_files
+from backend.services.ai import AI, AIError
+from backend.storage.cache import Cache
+from backend.investigation import find_test
+from backend.models import Case
+from backend.storage.project import read_files
 
 CASES = [ROOT / "demo" / "invoice" / "case.json", ROOT / "demo" / "totals" / "case.json"]
 

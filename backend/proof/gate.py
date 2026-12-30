@@ -3,9 +3,9 @@
 import ast
 import re
 
-from flips import summarize
-from models import Report, Run
-from project import find_quote, modules
+from backend.models import Report, Run
+from backend.proof.flips import summarize, without_places
+from backend.storage.project import find_quote, modules
 
 NETWORK = {"socket", "ssl", "urllib", "http", "requests", "httpx", "aiohttp", "urllib3", "ftplib",
            "smtplib", "websockets"}
@@ -208,7 +208,7 @@ def check_failure(runs: list[Run], report: Report) -> tuple[bool, str]:
         got = run.message.splitlines()[0].partition(": ")[2] if run.message else ""
         if run.error_type.split(".")[-1] != kind:
             return False, f"The test failed with {run.error_type}, but the reporter saw {kind}."
-        if text and text not in got:
+        if text and without_places(text) not in without_places(got):
             return False, f"The test's error was {got!r}, but the reporter saw {text!r}."
         return True, ""
     if run.error_type != "AssertionError":

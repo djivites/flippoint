@@ -1,5 +1,13 @@
 export type Setup = { python: string; packages: Record<string, string>; tz: string };
 
+export type SwitchInfo = {
+  text: string;
+  kind: "python" | "package" | "timezone";
+  name: string;
+  working: string | null;
+  reporter: string | null;
+};
+
 export type CaseView = {
   issue: string;
   expected: string;
@@ -8,6 +16,7 @@ export type CaseView = {
   skipped: string[];
   working: Setup;
   reporter: Setup;
+  switches: SwitchInfo[];
 };
 
 export type Demo = CaseView & { id: string; name: string };
@@ -61,7 +70,7 @@ export type RecordView = {
     passes: string | null;
     note: string;
     places: string[];
-    offsets: { label: string; outcome: string; starts: boolean }[];
+    offsets: { label: string; minutes: number; outcome: string; starts: boolean }[];
   } | null;
   workaround: { setting: string; works: boolean; changes_time: boolean } | null;
   location: { file: string; line: number; text: string; reason: string } | null;
@@ -74,6 +83,7 @@ export type Job = {
   messages: string[];
   record: number | null;
   error: string;
+  case: CaseView | null;
 };
 
 export type Summary = { id: number; created: string; issue: string; verdict: string };
