@@ -1,0 +1,193 @@
+"use client";
+
+import { useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import { api, message, type Demo, type Job, type OwnBug, type RecordView, type Summary } from "@/lib/api";
+import { Section, Switch } from "./Parts";
+import ReportForm from "./ReportForm";
+import Result from "./Result";
+
+const POLL_MS = 700;
+
+function Progress({ job }: { job: Job }) {
+  const waiting = job.state === "waiting";
+  return (
+    <div className="progress">
+      <h2>{waiting ? "Waiting for another investigation to finish" : "Investigating"}</h2>
+      <p className="hint">Tests run in locked-down containers. New ones can take a minute to build.</p>
+      <ol role="log" aria-label="Progress">
+        {job.messages.map((text, index) => (
+          <li key={index}>{text}</li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+function Empty() {
+  return (
+    <div className="empty">
+      <h2>Which setting turns the bug on?</h2>
+      <p>
+        FlipPoint rebuilds a setup that works and the reporter&apos;s setup, then changes one thing at a time until
+        the bug turns on. It only names a switch it has proven both ways.
+      </p>
+      <p>Choose a demo and press Investigate to see it work.</p>
+    </div>
+  );
+}
+
+export default function Workbench() {
+  const router = useRouter();
+  const search = useSearchParams();
+  const recordId = search.get("record");
+  const jobId = search.get("job");
+
+  const [demos, setDemos] = useState<Demo[]>([]);
+  const [recent, setRecent] = useState<Summary[]>([]);
+  const [record, setRecord] = useState<RecordView | null>(null);
+  const [job, setJob] = useState<Job | null>(null);
+  const [error, setError] = useState("");
+
+  const busy = jobId !== null && !(job?.id === jobId && job.state === "failed");
+  const shownJob = job?.id === jobId ? job : null;
+  const shownRecord = record && String(record.id) === recordId ? record : null;
+
+  useEffect(() => {
+    api.demos().then(setDemos, (problem) => setError(message(problem)));
+  }, []);
+
+  useEffect(() => {
+    let current = true;
+    api.recent().then((items) => current && setRecent(items), () => {});
+    if (recordId) {
+      api.record(recordId).then(
+        (view) => {
+          if (!current) return;
+          setRecord(view);
+          setError("");
+        },
+        (problem) => current && setError(message(problem)),
+      );
+    }
+    return () => {
+      current = false;
+    };
+    // jobId is listed so that an approval of the same record loads its new state.
+  }, [recordId, jobId]);
+
+  useEffect(() => {
+    if (!jobId) return;
+    let timer: ReturnType<typeof setTimeout>;
+    let current = true;
+    async function poll(id: string) {
+      try {
+        const next = await api.job(id);
+        if (!current) return;
+        setJob(next);
+        setError("");
+        if (next.state === "done" && next.record !== null) {
+          router.replace(`/?record=${next.record}`);
+          return;
+        }
+        if (next.state === "failed") return;
+      } catch (problem) {
+        if (!current) return;
+        setError(message(problem));
+      }
+      timer = setTimeout(() => poll(id), POLL_MS);
+    }
+    poll(jobId);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [jobId, router]);
+
+  const follow = useCallback(
+    (started: Job) => {
+      setJob(started);
+      setError("");
+      router.push(`/?job=${started.id}`);
+      window.scrollTo({ top: 0 });
+    },
+    [router],
+  );
+
+  const start = async (body: { demo: string } | { own: OwnBug }) => follow(await api.start(body));
+  const act = (request: Promise<Job>) => request.then(follow, (problem) => setError(message(problem)));
+
+  return (
+    <div className="page">
+      <header>
+        <h1>
+          <Switch on />
+          FlipPoint
+        </h1>
+        <p>Find the setting that turns a bug on, and prove it.</p>
+      </header>
+
+      <div className="columns">
+        <aside>
+          <Section number={1} title="Report">
+            <ReportForm demos={demos} busy={busy} onStart={start} />
+          </Section>
+          {recent.length > 0 && (
+            <nav aria-label="Past investigations" className="past">
+              <h2>Past investigations</h2>
+              <ul className="plain">
+                {recent.map((item) => (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      className="row"
+                      aria-current={String(item.id) === recordId ? "true" : undefined}
+                      onClick={() => router.push(`/?record=${item.id}`)}
+                    >
+                      <span>{item.issue}</span>
+                      <span className="hint">
+                        {item.id}. {item.verdict}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
+        </aside>
+
+        <main>
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          {jobId ? (
+            shownJob?.state === "failed" ? (
+              <div className="progress">
+                <h2>Stopped, no verdict</h2>
+                <p className="error" role="alert">
+                  {shownJob.error}
+                </p>
+                <button type="button" onClick={() => router.back()}>
+                  Go back
+                </button>
+              </div>
+            ) : (
+              shownJob && <Progress job={shownJob} />
+            )
+          ) : shownRecord ? (
+            <Result
+              record={shownRecord}
+              busy={busy}
+              onApprove={() => act(api.approve(shownRecord.id))}
+              onEdit={(code) => act(api.editTest(shownRecord.id, code))}
+            />
+          ) : (
+            !recordId && <Empty />
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}
