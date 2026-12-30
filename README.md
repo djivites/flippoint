@@ -65,7 +65,7 @@ python flippoint.py demo/invoice/case_hand_test.json
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
     R["Reporter runs the<br/>capture script"] --> C["Issue + report"]
     M["Setup that works"] --> D
     C --> A["AI writes<br/>one test"]
@@ -93,11 +93,11 @@ An AI-written test counts only if it survives this:
 sequenceDiagram
     participant AI
     participant Gate as Proof gate
-    participant Box as Container
+    participant Docker as Container
     AI->>Gate: One test, and a quote for the expected value
     Gate->>Gate: One test function with an assertion?<br/>No mocks, network, skips or changed clock settings?
-    Gate->>Box: Run it 3 times on the reporter's setup
-    Box-->>Gate: PASS, FAIL or ERROR
+    Gate->>Docker: Run it 3 times on the reporter's setup
+    Docker-->>Gate: PASS, FAIL or ERROR
     alt Fails the way the report says, 3 of 3
         Gate-->>AI: Accepted
     else Anything else
