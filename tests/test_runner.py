@@ -5,8 +5,8 @@ import uuid
 
 import pytest
 
-from models import Setup
-from runner import Runner
+from backend.models import Setup
+from backend.proof.runner import Runner
 
 pytestmark = pytest.mark.docker
 SETUP = Setup(python="3.12", packages={"packaging": "24.2"})
@@ -100,7 +100,7 @@ def test_a():
 
 def test_timeout_removes_the_container(tmp_path, monkeypatch):
     fixed = uuid.uuid4()
-    monkeypatch.setattr("runner.uuid.uuid4", lambda: fixed)
+    monkeypatch.setattr("backend.proof.runner.uuid.uuid4", lambda: fixed)
     result = run(tmp_path, "import time\ndef test_a(): time.sleep(50)", timeout=6)
     assert result.error_type == "Timeout"
     names = subprocess.run(["docker", "ps", "-a", "--format", "{{.Names}}"],

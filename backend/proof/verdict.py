@@ -1,7 +1,7 @@
 """Decide the verdict with plain code. The AI never does."""
 
-from flips import summarize
-from models import FlipResult, Verdict
+from backend.models import FlipResult, Verdict
+from backend.proof.flips import summarize
 
 
 def decide(result: FlipResult, test_confirmed: bool) -> Verdict:

@@ -113,7 +113,7 @@ python flippoint.py demo/invoice/case.json --check-test demo/invoice/bad_test.py
 
 ### The verdict
 
-[verdict.py](verdict.py) asks these questions in this order. There are seven possible answers, and only one of them names a switch.
+[verdict.py](backend/proof/verdict.py) asks these questions in this order. There are seven possible answers, and only one of them names a switch.
 
 ```mermaid
 flowchart TD
@@ -164,7 +164,7 @@ These charts are drawn by [scripts/readme_images.py](scripts/readme_images.py) f
 
 ## Use it on your own bug
 
-**1. The reporter captures the bug.** Send them one file, `flippoint_capture.py`. It needs only Python 3.8 or newer. They run it with the same Python as the failing app:
+**1. The reporter captures the bug.** Send them one file, [flippoint_capture.py](capture/flippoint_capture.py). It needs only Python 3.8 or newer. They run it with the same Python as the failing app:
 
 ```
 python flippoint_capture.py -- python invoice.py
@@ -230,26 +230,42 @@ FlipPoint is built on [Docker](https://www.docker.com), [pytest](https://pytest.
 
 ## For developers
 
+```
+flippoint.py        start in the terminal
+api.py              start the page
+backend/
+  investigation.py  one whole investigation, from issue to proof card
+  server.py         the page's API
+  cli.py            the terminal version
+  models.py         the data that everything shares
+  proof/            containers, proof gate, flips, pairs, flip point, verdict
+  services/         AI, Tavily, GitHub
+  storage/          project files, saved replies, saved results
+web/                the page (Next.js and Three.js)
+capture/            the script that reporters run
+demo/               three demo bugs
+eval/               the 35 evaluation cases and their scoring
+scripts/            setup check, rehearsal, README pictures
+tests/              fast tests and container tests
+docs/               plan, demo script, pictures
+```
+
 ```mermaid
 flowchart TB
     subgraph Browser
         P["web/: page, 3D console, globe"]
     end
-    subgraph Backend["Python on this computer"]
-        API["api.py"] --> CORE["flippoint.py<br/>runs an investigation"]
-        CLI["Terminal"] --> CORE
-        CORE --> GATE["gate.py"]
-        CORE --> FLIPS["flips.py, groups.py,<br/>flip_point.py"]
-        CORE --> VER["verdict.py"]
-        CORE --> STORE[("store.py<br/>SQLite")]
-        CORE --> AIM["ai.py, research.py"]
-        GATE --> RUN["runner.py"]
-        FLIPS --> RUN
+    subgraph Backend["backend/, Python on this computer"]
+        API["server.py"] --> CORE["investigation.py"]
+        CLI["cli.py"] --> CORE
+        CORE --> PROOF["proof/: gate, flips,<br/>flip point, verdict"]
+        CORE --> SERV["services/: AI, research"]
+        CORE --> STORE[("storage/")]
+        SERV --> STORE
     end
     P <--> API
-    RUN --> BOX[["Docker containers"]]
-    AIM --> CACHE[("cache.py")]
-    AIM --> OUT(["AI service, Tavily"])
+    PROOF --> BOX[["Docker containers"]]
+    SERV --> OUT(["AI service, Tavily, GitHub"])
 ```
 
 | Command | What it does |

@@ -6,12 +6,12 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from test_capture_and_storage import FAIL, PASS, FakeRunner, demo_case, example
 
-import api
-from flippoint import investigate, save
-from models import Verdict
-from store import Store
-from test_phase3 import FAIL, PASS, FakeRunner, demo_case, example
+from backend import server as api
+from backend.investigation import investigate, save
+from backend.models import Verdict
+from backend.storage.store import Store
 
 ROOT = Path(__file__).parent.parent
 FOLDER = ROOT / "demo" / "invoice"
@@ -154,7 +154,7 @@ def test_unexpected_errors_do_not_leak_details(client, monkeypatch):
 
 def test_capture_script_download(client):
     reply = client.get("/api/capture-script")
-    assert reply.content == (ROOT / "flippoint_capture.py").read_bytes()
+    assert reply.content == (ROOT / "capture" / "flippoint_capture.py").read_bytes()
 
 
 def test_issue_errors(client):

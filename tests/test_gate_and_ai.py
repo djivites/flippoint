@@ -5,14 +5,14 @@ from pathlib import Path
 
 import pytest
 
-import flippoint
-from ai import AI, AIError, Ranking
-from cache import Cache
-from flippoint import investigate
-from gate import check_code, check_failure, check_sides, compared_values, crash_in
-from models import Case, Difference, IssueFacts, Report, Run, Setup, Verdict, WrittenTest
-from project import find_quote, read_files
-from research import NO_EVIDENCE, Research
+from backend import investigation
+from backend.investigation import investigate
+from backend.models import Case, Difference, IssueFacts, Report, Run, Setup, Verdict, WrittenTest
+from backend.proof.gate import check_code, check_failure, check_sides, compared_values, crash_in
+from backend.services.ai import AI, AIError, Ranking
+from backend.services.research import NO_EVIDENCE, Research
+from backend.storage.cache import Cache
+from backend.storage.project import find_quote, read_files
 
 DEMO = Path(__file__).parent.parent / "demo"
 FILES = read_files(DEMO / "invoice" / "app")
@@ -279,4 +279,4 @@ def test_unsourced_expectation_needs_the_maintainer(tmp_path):
 
 
 def test_attempt_limit_matches_the_prd():
-    assert flippoint.MAX_ATTEMPTS == 3
+    assert investigation.MAX_ATTEMPTS == 3

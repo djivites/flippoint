@@ -3,8 +3,8 @@
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 
-from flips import RunsTests, same_failure, summarize, with_value
-from models import Difference, FlipResult, Pair, PairRow, Setup
+from backend.models import Difference, FlipResult, Pair, PairRow, Setup
+from backend.proof.flips import RunsTests, same_failure, summarize, with_value
 
 Group = tuple[int, ...]
 

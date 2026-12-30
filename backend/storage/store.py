@@ -7,9 +7,10 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
-from models import Case, Result
+from backend.models import Case, Result
+from backend.paths import RESULTS
 
-FILE = Path(__file__).resolve().parent / "results" / "flippoint.db"
+FILE = RESULTS / "flippoint.db"
 
 
 class Record(BaseModel):

@@ -5,11 +5,11 @@ import json
 from collections.abc import Callable
 from pathlib import Path
 
-FOLDER = Path(__file__).resolve().parent / ".cache"
+from backend.paths import CACHE
 
 
 class Cache:
-    def __init__(self, folder: Path = FOLDER):
+    def __init__(self, folder: Path = CACHE):
         self.folder = Path(folder)
         self.calls = 0  # Requests that were really sent.
 

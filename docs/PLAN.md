@@ -14,7 +14,7 @@ Every PRD requirement is in scope. The PRD's Streamlit page is replaced by a Nex
 
 ## Phase 4: two causes
 
-- [x] Split the differences into groups and shrink the failing group (`groups.py`)
+- [x] Split the differences into groups and shrink the failing group (`backend/proof/groups.py`)
 - [x] Prove the pair and show the four-run table
 - [x] Let check 6 of the verdict accept a proven pair
 - [x] Add a planted two-cause demo

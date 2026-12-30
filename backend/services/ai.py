@@ -7,8 +7,8 @@ from typing import TypeVar
 from openai import OpenAI, OpenAIError
 from pydantic import BaseModel, ValidationError
 
-from cache import Cache
-from models import Difference, IssueFacts, Location, Report, WrittenTest
+from backend.models import Difference, IssueFacts, Location, Report, WrittenTest
+from backend.storage.cache import Cache
 
 Reply = TypeVar("Reply", bound=BaseModel)
 

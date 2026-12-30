@@ -311,8 +311,8 @@ def without_ai_or_internet() -> dict:
 def save(results: list[dict], fallback: dict) -> None:
     """Keep what the README charts show. Everything here comes from runs on this computer."""
     sys.path.insert(0, str(ROOT))
-    from api import record_view
-    from store import Store
+    from backend.server import record_view
+    from backend.storage.store import Store
 
     print("The two-cause demo, for the charts")
     for result in results:

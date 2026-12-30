@@ -3,11 +3,17 @@
 import pytest
 from pydantic import ValidationError
 
-from flip_point import (check_workaround, expected_places, find_flip_point, label,
-                        possible_offsets, tz_value)
-from flips import find_switch, list_differences
-from models import Difference, Run, Setup, Verdict
-from verdict import decide
+from backend.models import Difference, Run, Setup, Verdict
+from backend.proof.flip_point import (
+    check_workaround,
+    expected_places,
+    find_flip_point,
+    label,
+    possible_offsets,
+    tz_value,
+)
+from backend.proof.flips import find_switch, list_differences
+from backend.proof.verdict import decide
 
 PASS = Run(outcome="PASS")
 FAIL = Run(outcome="FAIL", error_type="AssertionError", message="assert 2027 == 2026")

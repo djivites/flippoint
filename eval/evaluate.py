@@ -25,15 +25,15 @@ from pydantic import BaseModel
 
 import planted
 import real
-from ai import AI, AIError
-from cache import Cache
-from flippoint import investigate
-from flips import find_switch, list_differences
-from gate import crash_in
-from models import Case, FlipResult, Report, Result, Setup, Verdict
-from project import read_files
-from research import Research
-from runner import Runner
+from backend.services.ai import AI, AIError
+from backend.storage.cache import Cache
+from backend.investigation import investigate
+from backend.proof.flips import find_switch, list_differences
+from backend.proof.gate import crash_in
+from backend.models import Case, FlipResult, Report, Result, Setup, Verdict
+from backend.storage.project import read_files
+from backend.services.research import Research
+from backend.proof.runner import Runner
 
 FOLDER = ROOT / "results" / "eval"
 KINDS = ["one cause", "two causes", "fails everywhere", "no bug", "real issue"]

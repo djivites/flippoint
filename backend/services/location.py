@@ -2,9 +2,9 @@
 
 import re
 
-from ai import AI, AIError
-from gate import crash_in
-from models import Location, Report
+from backend.models import Location, Report
+from backend.proof.gate import crash_in
+from backend.services.ai import AI, AIError
 
 
 def verified(location: Location | None, files: dict[str, str]) -> Location | None:

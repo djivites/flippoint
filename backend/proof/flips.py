@@ -4,7 +4,7 @@ import re
 from collections.abc import Callable
 from typing import Protocol
 
-from models import Difference, Flip, FlipResult, Run, Setup, Summary
+from backend.models import Difference, Flip, FlipResult, Run, Setup, Summary
 
 
 class RunsTests(Protocol):
@@ -84,8 +84,6 @@ def try_difference(runner: RunsTests, working: Setup, reporter: Setup,
     else:
         status, note = "partial", "It failed once, but neither direction could be proven."
     return Flip(difference=difference, status=status, note=note, added=added, removed=removed)
-
-
 
 
 def find_switch(runner: RunsTests, working: Setup, reporter: Setup,

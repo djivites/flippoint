@@ -1,12 +1,12 @@
 """Find the timezone offset where a bug starts, and test the workaround."""
 
+import re
 from collections.abc import Callable
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
-import re
 
-from flips import RunsTests, same_failure, summarize, with_value
-from models import Difference, FlipPoint, OffsetResult, Run, Setup, Workaround
+from backend.models import Difference, FlipPoint, OffsetResult, Run, Setup, Workaround
+from backend.proof.flips import RunsTests, same_failure, summarize, with_value
 
 STEP = 30
 # Checked as well as the search range, in case the bug comes and goes.

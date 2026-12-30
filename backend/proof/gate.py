@@ -3,9 +3,9 @@
 import ast
 import re
 
-from flips import summarize, without_places
-from models import Report, Run
-from project import find_quote, modules
+from backend.models import Report, Run
+from backend.proof.flips import summarize, without_places
+from backend.storage.project import find_quote, modules
 
 NETWORK = {"socket", "ssl", "urllib", "http", "requests", "httpx", "aiohttp", "urllib3", "ftplib",
            "smtplib", "websockets"}

@@ -3,13 +3,13 @@
 from itertools import combinations
 
 import pytest
+from test_flips import ERROR, FAIL, OTHER, PASS, Fake
 
-from flippoint import investigate
-from flips import find_switch, list_differences
-from groups import find_pair, shrink
-from models import Case, Report, Setup, Verdict
-from test_logic import ERROR, FAIL, OTHER, PASS, Fake
-from verdict import decide
+from backend.investigation import investigate
+from backend.models import Case, Report, Setup, Verdict
+from backend.proof.flips import find_switch, list_differences
+from backend.proof.groups import find_pair, shrink
+from backend.proof.verdict import decide
 
 NAMES = "abcdef"
 WORKING = Setup(python="3.12", packages=dict.fromkeys(NAMES, "1"), tz="UTC")

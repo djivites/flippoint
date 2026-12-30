@@ -6,10 +6,10 @@ from urllib.parse import urlparse
 
 from tavily import TavilyClient
 
-from ai import AI, AIError
-from cache import Cache
-from models import Difference, Suspect
-from project import imported
+from backend.models import Difference, Suspect
+from backend.services.ai import AI, AIError
+from backend.storage.cache import Cache
+from backend.storage.project import imported
 
 MAX_SEARCHES = 5
 NO_EVIDENCE = "no evidence found"

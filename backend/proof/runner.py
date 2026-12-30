@@ -11,8 +11,8 @@ import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from flips import without_places
-from models import Run, Setup
+from backend.models import Run, Setup
+from backend.proof.flips import without_places
 
 RUN_TIMEOUT = 60
 BUILD_TIMEOUT = 300
