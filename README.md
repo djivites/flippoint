@@ -103,6 +103,18 @@ The issue, the captured report (without its setup), the project's source files a
 
 The page is a Next.js app in `web/`. It is exported as plain files that `api.py` serves. To see changes as you make them, keep `python api.py` running and start `npm --prefix web run dev` in a second terminal, then open http://127.0.0.1:3000.
 
+## Evaluation
+
+`eval/` holds 30 planted cases (12 with one cause, 6 with two, 6 that fail everywhere, 6 without a bug) and 5 real, solved GitHub issues. The answers are never shown to FlipPoint or the AI, and each real issue's own page is hidden from the search.
+
+```
+python eval/evaluate.py --check                 # check the cases themselves, no AI, about 5 minutes
+python eval/evaluate.py --only tz-day ok-total  # run a few with the AI
+python eval/evaluate.py                         # run all 35 and print the report
+```
+
+The report compares FlipPoint with the same AI answering alone, and counts test runs with and without Tavily's ranking. Finished cases are saved for each model, so a stopped run continues where it was. The numbers only describe the model they were run with.
+
 ## Tests
 
 ```

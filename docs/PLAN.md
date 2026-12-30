@@ -32,9 +32,10 @@ Exit check: someone outside the team goes from issue to proof card without help.
 
 ## Phase 6: evaluate and submit
 
-- [ ] 30 planted cases: 12 one cause, 6 two causes, 6 fail everywhere, 6 no bug
-- [ ] 3 to 5 real, solved GitHub issues, with their own threads hidden from Tavily
-- [ ] Report correct verdicts by type, false "Switch found" verdicts, test runs with and without Tavily ranking, and the AI's answers without running anything
+- [x] 30 planted cases: 12 one cause, 6 two causes, 6 fail everywhere, 6 no bug
+- [x] 3 to 5 real, solved GitHub issues, with their own threads hidden from Tavily
+- [x] Three trial cases on Groq
+- [ ] Full run on the final AI provider: report correct verdicts by type, false "Switch found" verdicts, test runs with and without Tavily ranking, and the AI's answers without running anything
 - [ ] README with setup, limits and prior work
 - [ ] Demo script, backup video and three rehearsals
 - [ ] Switch to Nebius and retest
