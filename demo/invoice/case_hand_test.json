@@ -1,0 +1,28 @@
+{
+  "issue": "Dates are wrong, please fix",
+  "project": "app",
+  "working": {
+    "python": "3.12",
+    "packages": {
+      "packaging": "24.2"
+    },
+    "tz": "UTC"
+  },
+  "report": {
+    "command": "python invoice.py",
+    "expected": "2026",
+    "actual": "2027",
+    "output": "2027",
+    "captured_at": "2027-01-01T01:30:00+05:30",
+    "os": "Linux",
+    "setup": {
+      "python": "3.13",
+      "packages": {
+        "packaging": "25.0"
+      },
+      "tz": "Asia/Kolkata"
+    }
+  },
+  "test": "test_invoice.py",
+  "test_confirmed": true
+}

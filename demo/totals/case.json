@@ -1,0 +1,47 @@
+{
+  "issue": "Large totals lose 1 after I updated",
+  "project": "app",
+  "working": {
+    "python": "3.12",
+    "packages": {
+      "attrs": "23.2.0",
+      "certifi": "2024.2.2",
+      "click": "8.1.7",
+      "colorama": "0.4.5",
+      "idna": "3.6",
+      "numpy": "1.26.4",
+      "packaging": "24.0",
+      "python-dateutil": "2.8.2",
+      "six": "1.16.0",
+      "tqdm": "4.66.1",
+      "typing-extensions": "4.11.0",
+      "urllib3": "2.2.1"
+    },
+    "tz": "UTC"
+  },
+  "report": {
+    "command": "python totals.py 16777216",
+    "expected": "16777217.0",
+    "actual": "16777216.0",
+    "output": "16777216.0",
+    "os": "Linux",
+    "setup": {
+      "python": "3.12",
+      "packages": {
+        "attrs": "24.2.0",
+        "certifi": "2024.8.30",
+        "click": "8.1.8",
+        "colorama": "0.4.6",
+        "idna": "3.10",
+        "numpy": "2.0.0",
+        "packaging": "24.2",
+        "python-dateutil": "2.9.0",
+        "six": "1.17.0",
+        "tqdm": "4.66.5",
+        "typing-extensions": "4.12.2",
+        "urllib3": "2.2.3"
+      },
+      "tz": "UTC"
+    }
+  }
+}

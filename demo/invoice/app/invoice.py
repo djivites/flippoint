@@ -1,4 +1,4 @@
-"""Demo app 1. It has a planted bug: the README promises UTC, the code uses local time."""
+"""Invoice helper."""
 
 from datetime import datetime
 
