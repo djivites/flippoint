@@ -1,0 +1,17 @@
+[server]
+# The page can read local folders and start containers, so only this computer may open it.
+address = "127.0.0.1"
+headless = true
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "light"
+primaryColor = "#1f5fbf"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f3f5f8"
+textColor = "#1c2430"
+
+[client]
+toolbarMode = "minimal"
