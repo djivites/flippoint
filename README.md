@@ -37,14 +37,16 @@ With the virtual environment's Python:
 ```
 python flippoint.py demo/invoice/case.json
 python flippoint.py demo/totals/case.json
+python flippoint.py demo/sessions/case.json
 ```
 
 | Demo | Issue | Switch |
 |---|---|---|
 | `invoice` | Dates are wrong, please fix | timezone, starting at UTC+4:00 |
 | `totals` | Large totals lose 1 after I updated | NumPy 1.26.4 -> 2.0.0, among 12 package changes |
+| `sessions` | Session length is sometimes off by one second | NumPy 2.0.0 and the timezone together, starting at UTC+5:00 |
 
-For each one, the AI writes a test from the issue, the proof gate checks it, and containers prove the switch both ways. The accepted test and full results are saved in `results/`. The first run is slower because it builds the container images. AI and search replies are saved in `.cache/`, so repeat runs use no credits.
+For each one, the AI writes a test from the issue, the proof gate checks it, and containers prove the switch both ways. If no single difference explains the bug, FlipPoint tests groups of differences and proves a pair with a four-run table. It does not claim more than two causes. The accepted test and full results are saved in `results/`. The first run is slower because it builds the container images. AI and search replies are saved in `.cache/`, so repeat runs use no credits.
 
 To see the proof gate reject a test that would hide the bug:
 
