@@ -1,6 +1,7 @@
 """Find the one difference that turns the bug on and off, and prove it both ways."""
 
 import re
+from collections.abc import Callable
 from typing import Protocol
 
 from models import Difference, Flip, FlipResult, Run, Setup, Summary
@@ -83,11 +84,15 @@ def try_difference(runner: RunsTests, working: Setup, reporter: Setup,
 
 
 def find_switch(runner: RunsTests, working: Setup, reporter: Setup,
-                suspects: list[Difference] | None = None) -> FlipResult:
+                suspects: list[Difference] | None = None,
+                tell: Callable[[str], None] = lambda text: None) -> FlipResult:
     """Test suspects in order and stop at the first proven switch."""
     suspects = list_differences(working, reporter) if suspects is None else suspects
+    tell("Running the test on both setups, 3 times each")
     result = FlipResult(working_runs=runner.repeat(working, 3),
                         reporter_runs=runner.repeat(reporter, 3))
+    tell(f"Working setup: {summarize(result.working_runs)}. "
+         f"Reporter's setup: {summarize(result.reporter_runs)}")
     reference = result.reporter_runs[0]
     ready = (summarize(result.working_runs) == "PASS"
              and same_failure(result.reporter_runs, reference)
@@ -96,6 +101,7 @@ def find_switch(runner: RunsTests, working: Setup, reporter: Setup,
         for difference in suspects:
             flip = try_difference(runner, working, reporter, difference, reference)
             result.flips.append(flip)
+            tell(f"{difference}: {flip.status}")
             if flip.status == "switch":
                 break
     result.untested = suspects[len(result.flips):]
