@@ -1,0 +1,16 @@
+{
+  "issue": "Dates are wrong, please fix",
+  "project": ".",
+  "test": "test_invoice.py",
+  "test_confirmed": true,
+  "working": {
+    "python": "3.12",
+    "packages": {"packaging": "24.2"},
+    "tz": "UTC"
+  },
+  "reporter": {
+    "python": "3.13",
+    "packages": {"packaging": "25.0"},
+    "tz": "Asia/Kolkata"
+  }
+}
