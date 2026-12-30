@@ -66,18 +66,25 @@ class Browser:
         async for text in self.socket:
             data = json.loads(text)
             if "id" in data:
-                self.replies.pop(data["id"]).set_result(data.get("result", {}))
+                waiting = self.replies.pop(data["id"], None)
+                if waiting:
+                    waiting.set_result(data.get("result", {}))
             elif data["method"] == "Page.screencastFrame":
                 params = data["params"]
                 self.frames.append((params["metadata"]["timestamp"], params["data"]))
-                asyncio.create_task(self.call("Page.screencastFrameAck", sessionId=params["sessionId"]))
+                await self.send("Page.screencastFrameAck", sessionId=params["sessionId"])
             elif data["method"] == "Runtime.exceptionThrown":
                 self.errors.append(data["params"]["exceptionDetails"].get("text", "script error"))
 
-    async def call(self, method: str, **params) -> dict:
+    async def send(self, method: str, **params) -> int:
         self.number += 1
-        reply = self.replies[self.number] = asyncio.get_running_loop().create_future()
         await self.socket.send(json.dumps({"id": self.number, "method": method, "params": params}))
+        return self.number
+
+    async def call(self, method: str, **params) -> dict:
+        reply = asyncio.get_running_loop().create_future()
+        self.replies[self.number + 1] = reply
+        await self.send(method, **params)
         return await asyncio.wait_for(reply, 30)
 
     async def js(self, code: str):
