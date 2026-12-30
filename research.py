@@ -43,8 +43,9 @@ def search_query(difference: Difference, symptom: str) -> str:
 
 
 class Research:
-    def __init__(self, cache: Cache, search=tavily_search):
-        self.cache, self.search = cache, search
+    def __init__(self, cache: Cache, search=tavily_search, hidden: str = ""):
+        """`hidden` is an address whose pages are left out, such as the issue under test."""
+        self.cache, self.search, self.hidden = cache, search, hidden.lower()
 
     def rank(self, differences: list[Difference], symptom: str, files: dict[str, str],
              ai: AI) -> tuple[list[Suspect], list[str]]:
@@ -64,7 +65,8 @@ class Research:
         def look_up(difference: Difference) -> list[dict] | Exception:
             query = search_query(difference, symptom)
             try:
-                return self.cache.get({"service": "tavily", "query": query}, lambda: self.search(query))
+                found = self.cache.get({"service": "tavily", "query": query}, lambda: self.search(query))
+                return [r for r in found if not self.hidden or self.hidden not in r["url"].lower()]
             except Exception as error:  # The Tavily client raises many unrelated types.
                 return error
 

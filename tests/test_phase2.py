@@ -109,6 +109,14 @@ def test_crash_must_match_the_report():
     assert not check_failure(fail("ValueError: bad thing", "ValueError"), report)[0]
 
 
+def test_install_paths_do_not_have_to_match():
+    error = "ImportError: cannot import name 'x' from 'lib' ({})"
+    output = "Traceback (most recent call last):\n" + error.format("C:\\Users\\me\\lib\\__init__.py")
+    report = Report(setup=SETUP, output=output)
+    assert check_failure(fail(error.format("/usr/local/lib/python3.12/lib/__init__.py"), "ImportError"), report)[0]
+    assert not check_failure(fail(error.format("/a").replace("'x'", "'y'"), "ImportError"), report)[0]
+
+
 def test_compared_values_ignores_other_shapes():
     assert compared_values("assert 1 < 2") is None
 
@@ -183,6 +191,12 @@ def test_search_failure_keeps_the_order_and_says_so(tmp_path):
     suspects, notes = Research(Cache(tmp_path), broken).rank([A, B], "s", {}, RankAI())
     assert [s.difference.name for s in suspects] == ["aa", "bb"]
     assert "ConnectionError" in notes[0] and "original order" in notes[1]
+
+
+def test_hidden_pages_are_left_out(tmp_path):
+    ai = RankAI(("aa", "from the thread", "https://x/aa"), ("bb", "real", "https://x/bb"))
+    suspects, _ = Research(Cache(tmp_path), results_for, hidden="https://x/AA").rank([A, B], "s", {}, ai)
+    assert [s.link for s in suspects] == [None, "https://x/bb"]
 
 
 def test_direct_imports_come_first_and_searches_are_limited(tmp_path):
