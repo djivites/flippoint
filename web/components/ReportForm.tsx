@@ -49,12 +49,13 @@ export function CaseSummary({ view }: { view: CaseView }) {
 
 type Report = { name: string; data: unknown };
 
-export default function ReportForm({ demos, busy, onStart }: {
+export default function ReportForm({ demos, source, onSource, busy, onStart }: {
   demos: Demo[];
+  source: string;
+  onSource: (id: string) => void;
   busy: boolean;
   onStart: (body: { demo: string } | { own: OwnBug }) => Promise<void>;
 }) {
-  const [source, setSource] = useState("invoice");
   const [link, setLink] = useState("");
   const [loading, setLoading] = useState(false);
   const [issue, setIssue] = useState("");
@@ -120,7 +121,7 @@ export default function ReportForm({ demos, busy, onStart }: {
               value={id}
               checked={source === id}
               onChange={() => {
-                setSource(id);
+                onSource(id);
                 setError("");
               }}
             />

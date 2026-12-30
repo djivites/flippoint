@@ -1,9 +1,13 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import type { Pair, RecordView } from "@/lib/api";
 import { CaseSummary } from "./ReportForm";
 import { CopyButton, Outcome, ProofRow, Section, Switch } from "./Parts";
+import { useWebGL } from "./three";
+
+const Globe3D = dynamic(() => import("./Globe3D"), { ssr: false });
 
 type Actions = {
   busy: boolean;
@@ -164,24 +168,40 @@ function FlipsPart({ record }: { record: RecordView }) {
 }
 
 function Offsets({ point }: { point: NonNullable<RecordView["flip_point"]> }) {
+  const webgl = useWebGL();
+  const start = point.offsets.find((item) => item.starts) ?? point.offsets[0];
+  const [facing, setFacing] = useState(start?.minutes ?? 0);
   return (
-    <>
-      <ol className="offsets" aria-label="Tested offsets">
-        {point.offsets.map((item) => (
-          <li key={item.label} className={item.starts ? "starts" : undefined}>
-            <Outcome value={item.outcome} />
-            <span className="offset">{item.label}</span>
-            {item.starts && <span className="starts-here">starts here</span>}
-          </li>
-        ))}
-      </ol>
-      {point.label && (
-        <p className="hint">
-          This holds for the input and time in this test. With others, the boundary can move.
-          {point.places.length > 0 && ` Expected to be affected, not tested: ${point.places.join(", ")}.`}
-        </p>
+    <div className="flip-point">
+      {webgl && (
+        <figure className="globe">
+          <Globe3D meridians={point.offsets} facing={facing} />
+          <figcaption className="hint">
+            Each line is a tested offset, drawn at 15° per hour. Drag to turn. Real time zones follow borders.
+          </figcaption>
+        </figure>
       )}
-    </>
+      <div>
+        <p className="big">{point.label ? `${point.label}, passes at ${point.passes}` : point.note}</p>
+        <ol className="offsets" aria-label="Tested offsets">
+          {point.offsets.map((item) => (
+            <li key={item.label} className={item.starts ? "starts" : undefined}>
+              <button type="button" aria-pressed={item.minutes === facing} onClick={() => setFacing(item.minutes)}>
+                <Outcome value={item.outcome} />
+                <span className="offset">{item.label}</span>
+                {item.starts && <span className="starts-here">starts here</span>}
+              </button>
+            </li>
+          ))}
+        </ol>
+        {point.label && (
+          <p className="hint">
+            This holds for the input and time in this test. With others, the boundary can move.
+            {point.places.length > 0 && ` Expected to be affected, not tested: ${point.places.join(", ")}.`}
+          </p>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -211,7 +231,6 @@ function CardPart({ record, busy, onApprove }: { record: RecordView } & Omit<Act
         {point && (
           <>
             <h4>Flip point</h4>
-            <p className="big">{point.label ? `${point.label}, passes at ${point.passes}` : point.note}</p>
             <Offsets point={point} />
           </>
         )}
@@ -293,16 +312,6 @@ function CardPart({ record, busy, onApprove }: { record: RecordView } & Omit<Act
 export default function Result({ record, ...actions }: { record: RecordView } & Actions) {
   return (
     <>
-      <div className="headline">
-        <p className="hint">
-          Investigation {record.id}: {record.case.issue.split("\n")[0]}
-        </p>
-        <p className="answer">
-          {record.verdict}
-          {record.found && record.flips && <span>{record.flips.cause}</span>}
-        </p>
-        <a href="#part-4">Go to the proof card</a>
-      </div>
       <details className="part">
         <summary>Show the report behind this result</summary>
         <CaseSummary view={record.case} />
