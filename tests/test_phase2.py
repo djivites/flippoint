@@ -183,7 +183,7 @@ def test_direct_imports_come_first_and_searches_are_limited(tmp_path):
         return []
     suspects, _ = Research(Cache(tmp_path), search).rank(many, "s", {"a.py": "import p7"}, RankAI())
     assert suspects[0].difference.name == "p7"
-    assert len(queries) == 5 and queries[0].startswith("p7 ")
+    assert len(queries) == 5 and any(q.startswith("p7 ") for q in queries)
 
 
 class WriterAI:

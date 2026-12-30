@@ -1,6 +1,7 @@
 """Search for known package changes and put the likeliest suspects first."""
 
 import os
+from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlparse
 
 from tavily import TavilyClient
@@ -34,6 +35,13 @@ def tavily_search(query: str) -> list[dict]:
     return [{"title": r["title"], "url": r["url"], "content": r["content"][:400]} for r in found]
 
 
+def search_query(difference: Difference, symptom: str) -> str:
+    """Ask for release notes first. Leading with the symptom finds unrelated forum posts."""
+    since = f" since {difference.working}" if difference.working else ""
+    return (f"{difference.name} {difference.reporter or difference.working} release notes changelog "
+            f"breaking changes{since}. {symptom}")[:380]
+
+
 class Research:
     def __init__(self, cache: Cache, search=tavily_search):
         self.cache, self.search = cache, search
@@ -52,16 +60,22 @@ class Research:
             return first + [Suspect(difference=d) for d in packages] + last, []
 
         notes, results = [], {}
-        for difference in packages[:MAX_SEARCHES]:
-            versions = " ".join(v for v in (difference.working, difference.reporter) if v)
-            query = f"{difference.name} python {versions} changelog {symptom}"[:380]
+
+        def look_up(difference: Difference) -> list[dict] | Exception:
+            query = search_query(difference, symptom)
             try:
-                results[difference.name] = self.cache.get(
-                    {"service": "tavily", "query": query}, lambda: self.search(query))
+                return self.cache.get({"service": "tavily", "query": query}, lambda: self.search(query))
             except Exception as error:  # The Tavily client raises many unrelated types.
-                notes.append(f"Tavily search failed ({type(error).__name__}), "
-                             "so some packages have no evidence.")
-                break
+                return error
+
+        searched = packages[:MAX_SEARCHES]
+        with ThreadPoolExecutor(MAX_SEARCHES) as pool:
+            for difference, found in zip(searched, pool.map(look_up, searched)):
+                if not isinstance(found, Exception):
+                    results[difference.name] = found
+                elif not notes:
+                    notes.append(f"Tavily search failed ({type(found).__name__}), "
+                                 "so some packages have no evidence.")
         if not any(results.values()):
             notes.append("No search evidence, so packages are tested in their original order.")
             return first + [Suspect(difference=d, reason=NO_EVIDENCE) for d in packages] + last, notes
