@@ -1,0 +1,7 @@
+pydantic
+python-dotenv
+openai
+tavily-python
+streamlit
+pytest
+tzdata
