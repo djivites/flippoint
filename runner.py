@@ -11,6 +11,7 @@ import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from flips import without_places
 from models import Run, Setup
 
 RUN_TIMEOUT = 60
@@ -55,7 +56,7 @@ def reported_crash(detail: str, crash: tuple[str, str] | None) -> Run | None:
     if not errors:
         return None
     message, found = errors[-1]
-    if found != kind or text not in message:
+    if found != kind or without_places(text) not in without_places(message):
         return None
     return Run(outcome="FAIL", error_type=kind, message=message[:1000])
 

@@ -56,6 +56,15 @@ def test_missing_module_counts_only_if_reported(tmp_path, missing, crash, outcom
     assert runner.run(SETUP).outcome == outcome
 
 
+def test_reported_import_error_matches_from_another_machine(tmp_path):
+    (tmp_path / "app.py").write_text("from json import nothing\ndef f(): return 1\n")
+    test = tmp_path / "test_case.py"
+    test.write_text("from app import f\ndef test_a(): assert f() == 1")
+    runner = Runner(tmp_path, test)
+    runner.crash = ("ImportError", "cannot import name 'nothing' from 'json' (/home/me/json/__init__.py)")
+    assert runner.run(SETUP).outcome == "FAIL"
+
+
 def test_missing_module_in_the_test_itself_is_an_error(tmp_path):
     test = tmp_path / "test_case.py"
     test.write_text("import distutils\ndef test_a(): pass")
