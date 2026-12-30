@@ -179,13 +179,14 @@ def rerun_command(output: Path) -> str:
     return f'python flippoint.py "{output / "case.json"}"'
 
 
-def approve(record: Record, store: Store, make_runner=Runner, tell: Tell = lambda text: None) -> Result:
+def approve(record: Record, store: Store, make_runner=Runner, tell: Tell = lambda text: None,
+            ai: AI | None = None) -> Result:
     """The maintainer accepts the test and its expected value."""
     case = record.case.model_copy(update={"test_confirmed": True})
     old = record.result
     if old.verdict is Verdict.NEED_INFO:
         # The switch may already be proven, but the flip point and workaround were never tested.
-        new = investigate(case, Path(record.folder), Path(record.folder), make_runner=make_runner, tell=tell)
+        new = investigate(case, Path(record.folder), Path(record.folder), ai, make_runner=make_runner, tell=tell)
         result = new.model_copy(update={
             "facts": old.facts, "attempts": old.attempts, "suspects": old.suspects})
     else:
@@ -196,6 +197,30 @@ def approve(record: Record, store: Store, make_runner=Runner, tell: Tell = lambd
     (folder / "case.json").write_text(case.model_dump_json(indent=2), encoding="utf-8")
     (folder / "result.json").write_text(result.model_dump_json(indent=2), encoding="utf-8")
     return result
+
+
+def retest(record: Record, code: str, output: Path, store: Store, make_runner=Runner,
+           tell: Tell = lambda text: None, ai: AI | None = None) -> tuple[int | None, str]:
+    """Put a maintainer's edited test through the gate, then prove it again.
+
+    Saving an edited test also approves it. Returns the new record's number, or None and the reason.
+    """
+    project = Path(record.case.project)
+    output.mkdir(parents=True, exist_ok=True)
+    path = output / "test_issue.py"
+    path.write_text(code, encoding="utf-8", newline="\n")
+    tell("Putting your test through the proof gate")
+    state, reason = judge(make_runner(project, path), code, None, read_files(project), record.case.report)
+    if state not in ("accepted", "unconfirmed"):
+        return None, reason
+    tell(f"Test accepted. {reason}")
+    case = record.case.model_copy(update={"test": str(path.resolve()), "test_confirmed": True})
+    old = record.result
+    attempt = Attempt(number=len(old.attempts) + 1, code=code, accepted=True,
+                      reason=f"Edited by a maintainer. {reason}")
+    result = investigate(case, output, output, ai, make_runner=make_runner, tell=tell).model_copy(update={
+        "facts": old.facts, "suspects": old.suspects, "attempts": [*old.attempts, attempt], "approved": True})
+    return save(case, output, output, result, store), ""
 
 
 def first_line(runs: list[Run]) -> str:

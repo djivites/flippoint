@@ -1,4 +1,4 @@
-"""Phase 0 check: is this laptop ready to work on FlipPoint?
+"""Is this laptop ready to run FlipPoint?
 
 Run: .venv/Scripts/python scripts/check_setup.py   (Windows)
      .venv/bin/python scripts/check_setup.py       (Linux, macOS)
@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 IMAGE = "python:3.12-slim"
-MODULES = ["pydantic", "dotenv", "openai", "tavily", "streamlit", "pytest"]
+MODULES = ["pydantic", "dotenv", "openai", "tavily", "fastapi", "uvicorn", "pytest"]
 KEYS = ["AI_API_KEY", "AI_BASE_URL", "AI_MODEL", "TAVILY_API_KEY"]
 
 
@@ -52,19 +52,26 @@ def check_keys() -> tuple[bool, str]:
     return not empty, f"empty in .env: {', '.join(empty)}" if empty else "all filled in"
 
 
+def check_page() -> tuple[bool, str]:
+    if (ROOT / "web" / "out" / "index.html").is_file():
+        return True, "built"
+    return False, "not built; run `npm --prefix web ci` and `npm --prefix web run build`"
+
+
 def main() -> int:
     ready = True
-    # Keys are only needed from phase 2, so empty ones do not fail the check.
+    # Hand-written tests work without keys, and the command line works without the page.
     for name, check, required in [
         ("Python packages", check_packages, True),
         ("Docker container", check_container, True),
         ("API keys", check_keys, False),
+        ("Web page", check_page, False),
     ]:
         ok, detail = check()
         label = "OK  " if ok else ("FAIL" if required else "TODO")
         print(f"{label} {name}: {detail}")
         ready = ready and (ok or not required)
-    print("Ready for phase 1." if ready else "Not ready yet.")
+    print("Ready." if ready else "Not ready yet.")
     return 0 if ready else 1
 
 
