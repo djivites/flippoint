@@ -1,4 +1,4 @@
-"""Fast tests of the capture script, GitHub links, storage, location and the page."""
+"""Fast tests of the capture script, GitHub links, storage and location."""
 
 import ast
 import json
@@ -6,10 +6,8 @@ import sys
 from pathlib import Path
 
 import pytest
-from streamlit.testing.v1 import AppTest
 
-import app
-import flippoint
+import api
 import flippoint_capture as capture
 import github_issue
 from flippoint import approve, investigate, save
@@ -182,49 +180,7 @@ def test_approval_clears_the_human_check(tmp_path):
     assert result.verdict is Verdict.FAILS_EVERYWHERE and not result.needs_human_check
 
 
-# Page
-
-@pytest.fixture
-def page(tmp_path, monkeypatch):
-    monkeypatch.setattr("store.Store.__init__.__defaults__", (tmp_path / "page.db",))
-    monkeypatch.setattr(flippoint, "RESULTS", tmp_path)
-    return AppTest.from_file(str(ROOT / "app.py"), default_timeout=30)
-
-
-def test_page_opens(page):
-    page.run()
-    assert not page.exception
-    assert page.title[0].value == "FlipPoint"
-
-
-@pytest.mark.parametrize("verdict", list(Verdict))
-def test_every_verdict_has_a_card(page, tmp_path, verdict):
-    number = save(demo_case(), ROOT / "demo" / "invoice", tmp_path / "out", example(verdict), Store())
-    page.query_params["record"] = str(number)
-    page.run()
-    assert not page.exception
-    assert verdict.value in [item.value for item in page.subheader]
-    assert any("flippoint.py" in block.value for block in page.code)
-
-
-def test_approve_button(page, tmp_path):
-    number = save(demo_case(), ROOT / "demo" / "invoice", tmp_path / "out", example(), Store())
-    page.query_params["record"] = str(number)
-    page.run()
-    page.button(key=f"approve-{number}").click().run()
-    assert not page.exception
-    assert Store().get(number).result.approved
-    assert any("approved" in item.value for item in page.success)
-
-
-def test_own_bug_needs_every_input(page):
-    page.run()
-    page.segmented_control(key="source").set_value(app.OWN).run()
-    assert not page.exception
-    assert next(b for b in page.button if b.label == "Investigate").disabled
-
-
 def test_package_text():
-    assert app.packages_from_text("numpy==1.26.4\n\n# note\nsix == 1.16.0") == {"numpy": "1.26.4", "six": "1.16.0"}
+    assert api.packages_from_text("numpy==1.26.4\n\n# note\nsix == 1.16.0") == {"numpy": "1.26.4", "six": "1.16.0"}
     with pytest.raises(ValueError):
-        app.packages_from_text("numpy>=1")
+        api.packages_from_text("numpy>=1")
