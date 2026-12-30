@@ -30,3 +30,19 @@ The check should end with `Ready for phase 1.` Fill in the AI provider and Tavil
 
 `requirements.txt` records the exact versions installed on the Windows development machine.
 
+## Run the timezone demo
+
+With the virtual environment's Python:
+
+```
+python flippoint.py demo/invoice/case.json
+```
+
+It prints the switch, the flip point and a tested workaround, and saves the details in `results/`. The first run is slower because it builds the container images.
+
+## Tests
+
+```
+python -m pytest -m "not docker"   # logic only, about a second
+python -m pytest -m docker         # real containers
+```
