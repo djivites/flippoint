@@ -55,16 +55,36 @@ class Run(BaseModel):
     seconds: float = 0.0
 
 
+class Report(BaseModel):
+    """What the reporter's machine showed."""
+
+    command: str = ""
+    expected: str = ""
+    actual: str = ""
+    output: str = ""
+    # Local time with its UTC offset. Bugs about dates cannot be repeated without it.
+    captured_at: str = ""
+    os: str = ""
+    setup: Setup
+
+
 class Case(BaseModel):
     """One issue to investigate. Paths are relative to the case file."""
 
+    model_config = ConfigDict(extra="forbid")
+
     issue: str
     project: str
-    test: str
+    # Leave empty to have the AI write the test.
+    test: str | None = None
     # A person checked that the test shows the reported symptom and that the expected value is right.
     test_confirmed: bool = False
     working: Setup
-    reporter: Setup
+    report: Report
+
+    @property
+    def reporter(self) -> Setup:
+        return self.report.setup
 
 
 class Difference(BaseModel):
@@ -128,9 +148,45 @@ class Verdict(str, Enum):
     SWITCH_FOUND = "Switch found"
 
 
+class IssueFacts(BaseModel):
+    """What the AI understood from the issue."""
+
+    symptom: str
+    expected: str | None = None
+    actual: str | None = None
+    missing: list[str] = []
+
+
+class WrittenTest(BaseModel):
+    code: str
+    expected_behaviour: str
+    source_quote: str
+
+
+class Attempt(BaseModel):
+    """One test that went through the proof gate."""
+
+    number: int
+    code: str
+    accepted: bool
+    reason: str
+    source_quote: str = ""
+
+
+class Suspect(BaseModel):
+    difference: Difference
+    reason: str = ""
+    link: str | None = None
+
+
 class Result(BaseModel):
     issue: str
     verdict: Verdict
-    flips: FlipResult
+    needs_human_check: bool = False
+    notes: list[str] = []
+    facts: IssueFacts | None = None
+    attempts: list[Attempt] = []
+    suspects: list[Suspect] = []
+    flips: FlipResult | None = None
     flip_point: FlipPoint | None = None
     workaround: Workaround | None = None
