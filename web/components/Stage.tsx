@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { CaseView, Job, RecordView } from "@/lib/api";
 import { causesOf, idleBoard, proofSteps, recorded, resultBoard, runningBoard, type BoardView } from "@/lib/board";
 import { Switch } from "./Parts";
@@ -30,7 +30,7 @@ function Console({ view, onToggle }: { view: BoardView; onToggle: ((text: string
   const narrow = useNarrow();
   const [active, setActive] = useState<string | null>(null);
   return (
-    <div className={webgl ? "console" : "console flat"}>
+    <div className={`console${webgl ? "" : " flat"}${view.levers.length <= 3 ? " short" : ""}`}>
       {webgl ? (
         <Console3D view={view} narrow={narrow} active={active} onToggle={onToggle} />
       ) : (
@@ -83,12 +83,16 @@ export function IdleStage({ view, guess, onGuess }: {
 export function RunStage({ job }: { job: Job }) {
   const waiting = job.state === "waiting";
   const board = useMemo(() => runningBoard(job.case?.switches ?? [], job.messages), [job]);
+  const log = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    log.current?.scrollTo({ top: log.current.scrollHeight });
+  }, [job.messages.length]);
   return (
     <section className="stage progress" aria-labelledby="stage-title">
       <h2 id="stage-title">{waiting ? "Waiting for another investigation to finish" : "Investigating"}</h2>
       <p>Every lever that moves is a real test in a locked-down container. New containers can take a minute to build.</p>
       <Console view={board} onToggle={null} />
-      <ol role="log" aria-label="Progress">
+      <ol ref={log} tabIndex={0} role="log" aria-label="Progress">
         {job.messages.map((text, index) => (
           <li key={index}>{text}</li>
         ))}

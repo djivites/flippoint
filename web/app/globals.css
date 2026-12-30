@@ -304,6 +304,7 @@ td { white-space: nowrap; }
   .part, .past { padding: 18px 16px; }
   .steps button { flex: 1 1 100%; }
   .console { height: 430px; }
+  .console.short { height: 280px; }
   .proof-row { grid-template-columns: auto minmax(0, 1fr); }
   .proof-row .outcome { grid-column: 2; justify-self: start; }
 }

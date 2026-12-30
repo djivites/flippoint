@@ -258,7 +258,7 @@ function Rig({ width, depth, still, children }: { width: number; depth: number; 
 function columnsFor(count: number, narrow: boolean) {
   if (narrow) return count <= 15 ? 3 : 4;
   if (count <= 5) return Math.max(count, 3);
-  if (count <= 12) return Math.ceil(count / 2) > 5 ? 6 : 5;
+  if (count <= 12) return Math.ceil(count / 2);
   return Math.min(8, Math.ceil(count / 3));
 }
 
