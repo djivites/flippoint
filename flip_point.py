@@ -121,5 +121,6 @@ def check_workaround(runner: RunsTests, reporter: Setup, difference: Difference)
     if difference.working is None:
         setting = f"uninstall {name}"
     else:
-        setting = f"{name}={difference.working}"
+        equals = "==" if difference.kind == "package" else "="
+        setting = f"{name}{equals}{difference.working}"
     return Workaround(setting=setting, works=summarize(runs) == "PASS", runs=runs)

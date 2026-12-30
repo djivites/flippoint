@@ -30,15 +30,39 @@ The check should end with `Ready for phase 1.` Fill in the AI provider and Tavil
 
 `requirements.txt` records the exact versions installed on the Windows development machine.
 
-## Run the timezone demo
+## Run the demos
 
 With the virtual environment's Python:
 
 ```
 python flippoint.py demo/invoice/case.json
+python flippoint.py demo/totals/case.json
 ```
 
-It prints the switch, the flip point and a tested workaround, and saves the details in `results/`. The first run is slower because it builds the container images.
+| Demo | Issue | Switch |
+|---|---|---|
+| `invoice` | Dates are wrong, please fix | timezone, starting at UTC+4:00 |
+| `totals` | Large totals lose 1 after I updated | NumPy 1.26.4 -> 2.0.0, among 12 package changes |
+
+For each one, the AI writes a test from the issue, the proof gate checks it, and containers prove the switch both ways. The accepted test and full results are saved in `results/`. The first run is slower because it builds the container images. AI and search replies are saved in `.cache/`, so repeat runs use no credits.
+
+To see the proof gate reject a test that would hide the bug:
+
+```
+python flippoint.py demo/invoice/case.json --check-test demo/invoice/bad_test.py
+```
+
+`demo/invoice/case_hand_test.json` runs the timezone demo with a hand-written test and no AI.
+
+## AI provider
+
+FlipPoint works with any OpenAI-compatible service. Set `AI_API_KEY`, `AI_BASE_URL` and `AI_MODEL` in `.env`. To compare models on the demo issues:
+
+```
+python scripts/compare_models.py MODEL_1 MODEL_2
+```
+
+The issue, the captured report (without its setup), the project's source files and the package changes are sent to the AI provider. Package names, versions and the symptom are sent to Tavily.
 
 ## Tests
 

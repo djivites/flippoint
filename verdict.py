@@ -20,3 +20,12 @@ def decide(result: FlipResult, test_confirmed: bool) -> Verdict:
     if result.switch is None:
         return Verdict.SWITCH_NOT_FOUND
     return Verdict.SWITCH_FOUND
+
+
+def without_a_test(last_state: str) -> Verdict:
+    """The verdict when no attempt gave an acceptable test. `last_state` comes from the proof gate."""
+    return {
+        "setup": Verdict.COULD_NOT_TEST,
+        "flaky": Verdict.FLAKY,
+        "passed": Verdict.NOT_REPRODUCED,
+    }.get(last_state, Verdict.NEED_INFO)
