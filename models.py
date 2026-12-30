@@ -65,6 +65,10 @@ class Report(BaseModel):
     # Local time with its UTC offset. Bugs about dates cannot be repeated without it.
     captured_at: str = ""
     os: str = ""
+    exit_code: int | None = None
+    locale: str = ""
+    # Local or Windows-only packages. They are not in `setup`, so they are not tested.
+    skipped_packages: list[str] = []
     setup: Setup
 
 
@@ -179,10 +183,22 @@ class Suspect(BaseModel):
     link: str | None = None
 
 
+class Location(BaseModel):
+    """A suspected line. Suspected, not proven."""
+
+    file: str
+    line: int
+    text: str
+    reason: str
+
+
 class Result(BaseModel):
     issue: str
     verdict: Verdict
     needs_human_check: bool = False
+    test_confirmed: bool = False
+    # A maintainer pressed approve.
+    approved: bool = False
     notes: list[str] = []
     facts: IssueFacts | None = None
     attempts: list[Attempt] = []
@@ -190,3 +206,4 @@ class Result(BaseModel):
     flips: FlipResult | None = None
     flip_point: FlipPoint | None = None
     workaround: Workaround | None = None
+    location: Location | None = None

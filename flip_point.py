@@ -1,5 +1,6 @@
 """Find the timezone offset where a bug starts, and test the workaround."""
 
+from collections.abc import Callable
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 import re
@@ -49,7 +50,8 @@ def possible_offsets(tz: str) -> list[int]:
 
 
 def find_flip_point(runner: RunsTests, reporter: Setup, difference: Difference,
-                    reference: Run) -> FlipPoint:
+                    reference: Run,
+                    tell: Callable[[str], None] = lambda text: None) -> FlipPoint:
     """Search on the reporter's setup, changing only the timezone."""
     tested: dict[int, str] = {}
 
@@ -61,6 +63,7 @@ def find_flip_point(runner: RunsTests, reporter: Setup, difference: Difference,
                 outcome = "OTHER FAILURE"
             # A repeat that disagrees with an earlier run is flaky.
             tested[minutes] = outcome if tested.get(minutes, outcome) == outcome else "FLAKY"
+            tell(f"{label(minutes)}: {tested[minutes]}")
         return tested[minutes]
 
     def finish(note: str, passes: int | None = None, fails: int | None = None) -> FlipPoint:

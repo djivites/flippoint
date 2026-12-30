@@ -8,7 +8,7 @@ from openai import OpenAI, OpenAIError
 from pydantic import BaseModel, ValidationError
 
 from cache import Cache
-from models import Difference, IssueFacts, Report, WrittenTest
+from models import Difference, IssueFacts, Location, Report, WrittenTest
 
 Reply = TypeVar("Reply", bound=BaseModel)
 
@@ -46,6 +46,11 @@ RANK = """Rank the package changes by how likely each one is to cause the sympto
 Include every package once, using the exact names given. Base each reason on the search results and
 the source code, in one short sentence. In link, copy the URL of the search result that supports the reason.
 Use null if none of that package's results does."""
+
+
+LOCATE = """A change in the environment was proven to turn this bug on. Name the one line of the project's
+code that most likely depends on it. Each line starts with its number. Copy file, line and text exactly,
+without the number in text. Give the reason in one short sentence."""
 
 
 class AIError(Exception):
@@ -117,6 +122,12 @@ class AI:
             {"name": d.name, "working": d.working, "reporter": d.reporter,
              "search_results": results.get(d.name, [])} for d in differences]}
         return self.ask(RANK, data, Ranking)
+
+
+    def where_to_look(self, code: dict[str, str], switch: Difference, failure: str) -> Location:
+        numbered = {name: "\n".join(f"{i}: {line}" for i, line in enumerate(text.splitlines(), 1))
+                    for name, text in code.items()}
+        return self.ask(LOCATE, {"files": numbered, "switch": str(switch), "failure": failure}, Location)
 
 
 def evidence(report: Report) -> dict:
