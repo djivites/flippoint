@@ -214,11 +214,29 @@ python eval/evaluate.py --add-to-page           # show the finished cases under 
 
 The report counts correct verdicts by type and false "Switch found" verdicts, compares FlipPoint with the same AI answering alone, and compares test runs with and without Tavily's ranking.
 
-**The full run is not finished.** After 27 of 35 cases on Groq's `gpt-oss-120b`, 25 verdicts are correct, 2 are wrong, and no wrong switch was named. The eight cases without a result include four of the real issues, and the comparison with the AI alone covers only three, so this is not the final score.
+### Results
 
-The first cases also found a bug in FlipPoint: the proof gate rejected every test that compared text. We fixed it and ran those cases again. The wrong answers that remain were not used to change anything.
+One full run on Groq's `openai/gpt-oss-120b`, 31 December 2026. "AI alone" is the same model with the same issue, files and differences, but nothing to run.
 
-**The search has not saved test runs in these cases yet.** In the four package cases measured so far, FlipPoint needed 7 runs with the search and 7 without it, because the app imports the guilty package directly and FlipPoint already tries those first. Alphabetical order needed 10 or 11. The search should help when the guilty package is one the app never imports. The proof card shows both places in the order, also when they are the same.
+![Correct verdicts: FlipPoint 32 of 35, the same AI alone 26 of 35](docs/images/score.svg)
+
+| Case type | FlipPoint correct | AI alone correct |
+|---|---|---|
+| One cause | 11 of 12 | 11 of 12 |
+| Two causes | 6 of 6 | 5 of 6 |
+| Fails everywhere | 5 of 6 | 5 of 6 |
+| No bug | 5 of 6 | 0 of 6 |
+| Real issue | 5 of 5 | 5 of 5 |
+| **All** | **32 of 35** | **26 of 35** |
+| Wrong "Switch found" verdicts | **0** | **2** |
+
+**Where FlipPoint helps.** Most of the difference comes from reports with no reproducible bug. Reading alone, the AI said in all six that the bug was real. Where a cause exists, the AI often guesses it, and FlipPoint adds the proof. The real issues are public, so the model may have seen them in training.
+
+**What it got wrong.** In `numpy-text` and `ok-rounding` the AI wrote a wrong test, so the verdict was "Fails on all tested setups". The page marks that verdict "Needs human check". In `all-sort` the fault is FlipPoint's own: the proof gate read the reported 1.9 as a number, rejected a test that returned the text "1.9", and asked for more information. That is a known bug.
+
+**What the search saved.** Nothing in these cases: over the eight package cases, 56 test runs with Tavily, 56 without a search and 78 in alphabetical order. FlipPoint already tries the packages that the app imports first, and those were the guilty ones. The search helps when the app never imports the guilty package. In the real-issue demo it moves Werkzeug from seventh place to first. The search also finds the source shown on the proof card.
+
+**What to keep in mind.** The cases are small, we wrote 30 of them, and this is one run of one model. The first cases also exposed a bug in FlipPoint: the proof gate rejected every test that compared text. We fixed it and ran those cases again. The three wrong answers above changed nothing in the code.
 
 ## Limits
 

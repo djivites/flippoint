@@ -35,15 +35,19 @@ Exit check: someone outside the team goes from issue to proof card without help.
 - [x] 30 planted cases: 12 one cause, 6 two causes, 6 fail everywhere, 6 no bug
 - [x] 3 to 5 real, solved GitHub issues, with their own threads hidden from Tavily
 - [x] Three trial cases on Groq
-- [ ] Full run on the final AI provider: report correct verdicts by type, false "Switch found" verdicts, test runs with and without Tavily ranking, and the AI's answers without running anything
+- [x] Full run on the final AI provider: report correct verdicts by type, false "Switch found" verdicts, test runs with and without Tavily ranking, and the AI's answers without running anything
 - [x] 3D console and globe on the page, driven by real results
 - [x] README with setup, limits and prior work
 - [x] Demo script, with a tool that performs and times it (`scripts/rehearse.py`)
 - [ ] Backup video, and three rehearsals by the people presenting
-- [ ] Put the final scores in the README and the demo script
+- [x] Put the final scores in the README and the demo script
 - [ ] Switch to Nebius and retest
 
 Exit check: the project runs from a fresh clone using only the README.
+
+## Known bug
+
+- [ ] The proof gate compares a reported value such as 1.9 as a number, so it rejects a correct test when the project returns the text "1.9" (evaluation case `all-sort`). Fix it, then run the whole evaluation again before changing the score.
 
 ## Next: changes that help the demo win
 
@@ -59,14 +63,14 @@ In this order. Work on a branch named `phase-7-demo-impact`. After each one, run
 3. [x] **Use one real GitHub issue in the demo.** Add Werkzeug issue 2789 (`url_quote` removed in 3.0.0) as a demo, from `eval/real.py`. It replaces the NumPy demo in the three minutes; NumPy stays on the page.
    - Built as `demo/flask_site`, a small app with the Flask and Werkzeug versions from the issue, so that the guilty package is not imported directly. The page says so and links to the issue.
    - Done when: it is found from the issue text three times in a row.
-4. [ ] **Make Tavily's value visible.** On package results, show how many test runs the switch took in Tavily's order and in the plain order.
+4. [x] **Make Tavily's value visible.** On package results, show how many test runs the switch took in Tavily's order and in the plain order.
    - Correction: the "7 against 11" from the trial compared Tavily with alphabetical order. Against FlipPoint's own order without a search, that case needed 7 runs both ways.
    - The proof card shows the package's place in the order with and without the search. The evaluation measures the runs.
    - Done when: the page and the demo use measured numbers, including cases where the order did not help.
 5. [x] **Download the test.** Add a button on the proof card that saves the accepted test as a `.py` file, with the issue, the switch and the extra packages it needs in a comment at the top.
    - Offer it only after a maintainer approves the test.
    - Done when: the file runs with `pytest` in the demo project, fails on the reporter's setup and passes on the working one.
-6. [ ] **The maintainer's list.** One table of every investigation, sorted by verdict: issue, verdict, cause, and what to do next. Clicking a row opens it.
+6. [x] **The maintainer's list.** One table of every investigation, sorted by verdict: issue, verdict, cause, and what to do next. Clicking a row opens it.
    - Needs the full 35-case run first, because the table should show real results.
    - Give a source for "40 issues a week", or do not say it.
    - Done when: all 35 cases appear with their real verdicts, wrong ones included.

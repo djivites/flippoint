@@ -4,7 +4,7 @@ Three minutes. One person speaks and one drives. The lines under **Say** fit the
 
 ## Before you start
 
-1. Start Docker Desktop and wait until it is running.
+1. Plug in the laptop. On battery the first run took 51 seconds instead of 22. Start Docker Desktop, and stop containers you do not need.
 2. Run `python scripts/rehearse.py`. It must end with `Ready to present`. This also builds the containers and saves the AI and search replies, so the live runs are quick.
 3. Run `python api.py` and open http://127.0.0.1:8000 in a full-screen window.
 4. Open a terminal in the project folder and type this without pressing Enter:
@@ -49,15 +49,15 @@ Three minutes. One person speaks and one drives. The lines under **Say** fit the
 
 **Do:** Scroll up. Choose **Real issue**. Press **Investigate**. When it finishes, scroll to **Sources**.
 
-**Say:** "Now a real issue, Werkzeug 2789, with the Flask and Werkzeug versions it names, in a small app we wrote. Seven packages changed. Tavily searches their release notes, and AI chooses the order. Werkzeug goes first. Without the search it would be last. The order saves runs but never decides the verdict. Proof: the new Werkzeug breaks it, and the old one fixes it, with the source beside it."
+**Say:** "Now a real issue, Werkzeug 2789, with the Flask and Werkzeug versions it names, in a small app we wrote. Seven packages changed. Tavily searches their release notes, and AI chooses the order. Werkzeug goes first. Without the search it would be last. The order saves time here but never decides the verdict. Proof: the new Werkzeug breaks it, and the old one fixes it, with the source beside it."
 
 ## 2:30 to 3:00: numbers, limits, close
 
 **Do:** Press **All issues**. Leave the list on the screen.
 
-**Say:** "Here is a maintainer's list: every issue, its verdict and what to do next. Thirty-five of them are test cases with known answers, and the wrong ones are here too. *[Read the correct verdicts and the false switches from the final report.]* FlipPoint covers Python versions, packages and timezones, and at most two causes together. Other tools give an opinion about a bug. FlipPoint gives you its switch."
+**Say:** "Here is a maintainer's list: every issue, its verdict and what to do next. Thirty-five are test cases with known answers. FlipPoint got thirty-two right and never named a wrong switch. The same AI alone got twenty-six and named two wrong ones. FlipPoint covers Python versions, packages and timezones, and at most two causes together. Other tools give an opinion about a bug. FlipPoint gives you its switch."
 
-> The numbers must come from the full run on the AI provider you present with. Until it is finished, say "the full run is still to come".
+> These numbers are from the full run on Groq on 31 December 2026. If you present with another AI provider, run the evaluation again and change them.
 
 ## If something goes wrong
 
@@ -77,6 +77,12 @@ Three minutes. One person speaks and one drives. The lines under **Say** fit the
 **What if the AI writes a wrong test?** The gate rejects tests that do not fail like the report. One that passes the gate can still expect the wrong value, so FlipPoint shows its source and asks the maintainer to approve it.
 
 **Why not ask an AI for the cause?** It gives an opinion. FlipPoint names a switch only after adding it causes the same failure and removing it stops the failure, three times each.
+
+**What did it get wrong?** Three of 35. Twice the AI wrote a wrong test, and FlipPoint said "Fails on all tested setups" and asked for a human check. Once our own gate wrongly rejected the test, because it read the text "1.9" as a number, so FlipPoint asked for more information. It never blamed the wrong setting.
+
+**Does the search save time?** Not in our evaluation: 56 test runs with it and 56 without, because the guilty packages were imported directly and FlipPoint tries those first. It helps when the package is hidden behind another one, as in the real issue, where it moves from seventh to first.
+
+**Is the AI alone not good enough?** With a real cause it often guesses well. But in all six reports without a reproducible bug, it said the bug was real. FlipPoint was right in five of those.
 
 **Can it find every bug?** No. It covers differences in Python version, packages and timezone. It does not cover operating systems, hardware, databases or timing between threads.
 

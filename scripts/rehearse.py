@@ -255,7 +255,7 @@ async def perform(tab: Browser) -> dict:
     await tab.js("scrollTo({top: 0})")
     await tab.click("All issues")
     await tab.wait("What to do with each issue")
-    await tab.wait("Dates are wrong")
+    await tab.wait("issues investigated.")
     check(await tab.js("document.querySelectorAll('.issues tbody tr').length") > 2, "the list shows the issues")
     await asyncio.sleep(2)
 
