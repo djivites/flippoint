@@ -19,7 +19,13 @@ function TestPart({ record, busy, onEdit }: { record: RecordView } & Omit<Action
   const [draft, setDraft] = useState<string | null>(null);
   return (
     <Section number={2} title="Test">
-      {record.attempts.length === 0 && <p>This investigation used a hand-written test.</p>}
+      {record.attempts.length === 0 && (
+        <p>
+          {record.test.includes("No AI wrote this test")
+            ? "This test runs the issue's own code and compares what it prints. No AI wrote it."
+            : "This investigation used a hand-written test."}
+        </p>
+      )}
       <ol className="attempts">
         {record.attempts.map((attempt) => (
           <li key={attempt.number}>

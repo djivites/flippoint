@@ -97,7 +97,22 @@ export type RecordView = {
   cities: City[];
 };
 
+/** What a GitHub link gave: the issue's code, both setups, and what the code printed in each. */
+export type Draft = {
+  title: string;
+  name: string;
+  code: string;
+  facts: { label: string; value: string; source: string }[];
+  reporter_date: string;
+  working_date: string;
+  reporter_printed: string;
+  working_printed: string;
+  seen_in_issue: boolean;
+};
+
 export type Job = {
+  link: string;
+  draft: Draft | null;
   id: string;
   state: "waiting" | "running" | "done" | "failed";
   messages: string[];
@@ -154,10 +169,11 @@ export const api = {
   list: () => call<Row[]>("list"),
   record: (id: string) => call<RecordView>(`investigations/${encodeURIComponent(id)}`),
   job: (id: string) => call<Job>(`jobs/${encodeURIComponent(id)}`),
-  start: (body: { demo: string } | { own: OwnBug }) => call<Job>("investigations", body),
+  start: (body: { demo: string } | { own: OwnBug } | { read: string }) => call<Job>("investigations", body),
   approve: (id: number) => call<Job>(`investigations/${id}/approve`, {}),
   editTest: (id: number, code: string) => call<Job>(`investigations/${id}/test`, { code }),
   city: (id: number, city: string) => call<CityRun>(`investigations/${id}/city`, { city }),
+  readIssue: (link: string) => call<Job>("read-issue", { link }),
   issue: (link: string) => call<{ text: string }>("issue", { link }),
 };
 

@@ -94,6 +94,9 @@ def investigate(case: Case, folder: Path, output: Path, ai: AI | None = None,
     result = Result(issue=case.issue, verdict=Verdict.NEED_INFO)
     symptom = case.issue
 
+    crash = crash_in(case.report.output)
+    if case.test and crash:
+        symptom = f"{symptom}. {': '.join(filter(None, crash))}"[:400]
     if case.test:
         test, confirmed = folder / case.test, case.test_confirmed
     else:

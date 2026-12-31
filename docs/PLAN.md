@@ -75,3 +75,11 @@ In this order. Work on a branch named `phase-7-demo-impact`. After each one, run
    - Needs the full 35-case run first, because the table should show real results.
    - Give a source for "40 issues a week", or do not say it.
    - Done when: all 35 cases appear with their real verdicts, wrong ones included.
+
+## Phase 8: start from a GitHub link
+
+1. [x] **Fill in everything from the link.** Code, Python and package versions come from the issue, and each one is checked against its text. The other packages come from the date of the issue.
+2. [x] **Find a working setup without help.** Try 6, 12 and 24 months before the issue, then 4 and 12 months after it.
+3. [x] **Show the bug before looking for the cause.** A person confirms it.
+4. [x] **Python 3.8 to 3.10.** They get older test tools, because the newest need Python 3.11.
+5. [x] **A film that starts on GitHub.** `scripts/make_video.py` opens the real issue pages and starts with no saved AI replies.

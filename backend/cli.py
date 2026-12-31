@@ -2,10 +2,12 @@
 
 import argparse
 import sys
+from datetime import datetime
 from pathlib import Path
 
 from dotenv import load_dotenv
 
+from backend.from_github import Draft, LinkError, draft_from_link
 from backend.investigation import investigate, judge, rerun_command, save
 from backend.models import Case, Pair, Result, Run, Verdict
 from backend.paths import RESULTS, ROOT
@@ -13,6 +15,7 @@ from backend.proof.flip_point import expected_places, label
 from backend.proof.flips import summarize
 from backend.proof.runner import Runner
 from backend.services.ai import AI, AIError
+from backend.services.github_issue import IssueError
 from backend.services.research import Research
 from backend.storage.cache import Cache
 from backend.storage.project import read_files
@@ -104,15 +107,32 @@ def show_switch(result: Result) -> None:
         print(f"            Suspected, not proven. {result.location.reason}")
 
 
+def show_draft(draft: Draft) -> bool:
+    """Show what the link gave, and ask whether it is the reported bug."""
+    print(f"\n{draft.title}\n\n{draft.code}")
+    for fact in draft.facts:
+        print(f"  {fact.label:<20} {fact.value:<12} {fact.source}")
+    print(f"\nPackages of {draft.reporter_date}: {draft.reporter_printed}")
+    print(f"Packages of {draft.working_date}: {draft.working_printed}")
+    if not draft.seen_in_issue:
+        print("The first result is not written in the issue. Check that it is the same bug.")
+    try:
+        return input("\nIs this the bug from the issue? [y/n] ").strip().lower().startswith("y")
+    except EOFError:
+        return False
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Find the switch that causes a bug.")
-    parser.add_argument("case", type=Path, help="path to a case file")
+    parser.add_argument("case", help="a GitHub issue link, or the path to a case file")
     parser.add_argument("--check-test", type=Path, metavar="FILE",
                         help="only put this test through the proof gate")
     options = parser.parse_args()
     sys.stdout.reconfigure(errors="replace")  # Search results may hold characters Windows cannot print.
     load_dotenv(ROOT / ".env")
-    path = options.case.resolve()
+    if options.case.startswith("https://"):
+        return from_link(options.case)
+    path = Path(options.case).resolve()
     case = Case.model_validate_json(path.read_text(encoding="utf-8"))
 
     if options.check_test:
@@ -132,8 +152,30 @@ def main() -> int:
     except AIError as error:
         print(f"Stopped, no verdict: {error}")
         return 1
+    return finish(case, path.parent, output, result, cache)
+
+
+def from_link(link: str) -> int:
+    cache, output = Cache(), RESULTS / f"link-{datetime.now():%Y%m%d-%H%M%S}"
+    tell = lambda text: print(text, flush=True)
+    try:
+        ai = AI(cache)
+        draft = draft_from_link(link, output, ai, tell)
+        if not show_draft(draft):
+            print("Stopped, no verdict.")
+            return 1
+        case = draft.case.model_copy(update={"test_confirmed": True})
+        result = investigate(case, ROOT, output, ai, Research(cache), tell=tell)
+    except (AIError, IssueError, LinkError) as error:
+        print(f"Stopped, no verdict: {error}")
+        return 1
+    print()
+    return finish(case, ROOT, output, result, cache)
+
+
+def finish(case: Case, folder: Path, output: Path, result: Result, cache: Cache) -> int:
     show(result)
-    save(case, path.parent, output, result, Store())
+    save(case, folder, output, result, Store())
     if result.flips:
         print(f"\nRun the proof again:\n  {rerun_command(output)}")
     print(f"\n{cache.calls} new AI and search requests. Saved to {output}")

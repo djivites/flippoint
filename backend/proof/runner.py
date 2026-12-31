@@ -18,6 +18,10 @@ RUN_TIMEOUT = 60
 BUILD_TIMEOUT = 300
 # The container has no network, so the test tools must already be in the image.
 TEST_TOOLS = {"pytest": "9.2.0", "time-machine": "3.6.0"}
+# The newest test tools need Python 3.11, so an older Python gets the last ones that support it.
+OLD_TEST_TOOLS = {"3.8": {"pytest": "8.3.5", "time-machine": "2.15.0"},
+                  "3.9": {"pytest": "8.4.2", "time-machine": "2.19.0"},
+                  "3.10": {"pytest": "8.4.2", "time-machine": "2.19.0"}}
 BAD_TIMEZONE = 97
 
 # An unknown TZ silently means UTC, which would give a false PASS, so stop instead.
@@ -27,12 +31,19 @@ START = (
 )
 
 
+# Every container that runs someone else's code gets these limits.
+LOCKED = ["docker", "run", "--rm", "--network", "none", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
+          "--memory", "512m", "--cpus", "1", "--pids-limit", "128", "--user", "1000:1000",
+          "-e", "PYTHONDONTWRITEBYTECODE=1", "-e", "HOME=/tmp"]
+
+
 def error(kind: str, message: str) -> Run:
     return Run(outcome="ERROR", error_type=kind, message=message.strip()[-1000:])
 
 
 def dockerfile(setup: Setup) -> str:
-    packages = {**TEST_TOOLS, **setup.packages}
+    tools = OLD_TEST_TOOLS.get(".".join(setup.python.split(".")[:2]), TEST_TOOLS)
+    packages = {**tools, **setup.packages}
     install = ["uv", "pip", "install", "--system", "--link-mode", "copy", "--only-binary", ":all:"]
     install += [f"{name}=={version}" for name, version in sorted(packages.items())]
     return (
@@ -145,17 +156,11 @@ class Runner:
             out = Path(folder)
             out.chmod(0o777)  # The container user is not the host user on Linux.
             command = [
-                "docker", "run", "--rm", "--name", name,
-                "--network", "none", "--cap-drop", "ALL",
-                "--security-opt", "no-new-privileges",
-                "--memory", "512m", "--cpus", "1", "--pids-limit", "128",
-                "--user", "1000:1000",
+                *LOCKED, "--name", name,
                 "--mount", f"type=bind,source={self.project},target=/project,readonly",
                 "--mount", f"type=bind,source={self.test},target=/test/{self.test.name},readonly",
                 "--mount", f"type=bind,source={out},target=/out",
-                "--workdir", "/project",
-                "-e", f"TZ={setup.tz}", "-e", "PYTHONPATH=/project",
-                "-e", "PYTHONDONTWRITEBYTECODE=1", "-e", "HOME=/tmp",
+                "--workdir", "/project", "-e", f"TZ={setup.tz}", "-e", "PYTHONPATH=/project",
                 image, "sh", "-c", START, "sh",
                 "python", "-m", "pytest", f"/test/{self.test.name}", "-q",
                 "-p", "no:cacheprovider", "--junitxml=/out/report.xml",
@@ -178,6 +183,25 @@ class Runner:
             else:
                 result = read_report(out / "report.xml", done.returncode, self.crash)
             return result.model_copy(update={"seconds": seconds})
+
+    def printed(self, setup: Setup) -> str | Run:
+        """Run the test file as a plain script and return what it prints, or an ERROR run."""
+        image = self.image(setup)
+        if isinstance(image, Run):
+            return image
+        name = f"flippoint-{uuid.uuid4().hex[:12]}"
+        command = [*LOCKED, "--name", name,
+                   "--mount", f"type=bind,source={self.project},target=/project,readonly",
+                   "--mount", f"type=bind,source={self.test},target=/test/{self.test.name},readonly",
+                   "--workdir", "/project", "-e", f"TZ={setup.tz}", "-e", "PYTHONPATH=/project",
+                   image, "sh", "-c", START, "sh", "python", f"/test/{self.test.name}"]
+        try:
+            done = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                                  timeout=self.timeout)
+        except subprocess.TimeoutExpired:
+            subprocess.run(["docker", "rm", "-f", name], capture_output=True, timeout=30)
+            return error("Timeout", f"stopped after {self.timeout} seconds")
+        return done.stdout if done.returncode == 0 else error("ContainerError", done.stderr or "the script stopped")
 
     def repeat(self, setup: Setup, times: int = 3) -> list[Run]:
         """Run the same thing several times. Each run gets its own container."""

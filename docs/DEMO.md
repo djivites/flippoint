@@ -72,6 +72,8 @@ Three minutes. One person speaks and one drives. The lines under **Say** fit the
 
 ## Questions judges may ask
 
+**Does it work on a real issue you did not prepare?** Paste its link on the page. The issue needs Python code that runs by itself. New package versions take up to a minute to download. If the code cannot run alone, FlipPoint says so.
+
 **Are the AI replies live?** In the demo they are replayed from the rehearsal. The container runs are live, and so is every city. A bug nobody has run before makes new AI calls.
 
 **What if the AI writes a wrong test?** The gate rejects tests that do not fail like the report. One that passes the gate can still expect the wrong value, so FlipPoint shows its source and asks the maintainer to approve it.

@@ -291,3 +291,29 @@ def test_the_list_shows_each_issue_once_and_keeps_wrong_evaluation_cases(client,
     assert [(r["id"], r["correct"]) for r in rows] == [(newest, None), (wrong, False)]
     # Evaluation cases would push the presenter's own investigations out of the short list.
     assert wrong not in [r["id"] for r in client.get("/api/investigations").json()]
+
+
+def test_a_github_link_becomes_an_investigation_only_after_a_person_agrees(client, tmp_path, monkeypatch):
+    case = demo_case(link="https://github.com/a/b/issues/1", project=str(FOLDER / "app"), test=str(FOLDER / "test_invoice.py"),
+                     test_confirmed=False)
+    draft = api.Draft(case=case, folder=str(tmp_path), title="t", name="a/b issue 1", code="x", facts=[], reporter_date="1 May 2024",
+                      working_date="1 May 2023", reporter_printed="2025", working_printed="2026", seen_in_issue=True)
+    monkeypatch.setattr(api, "AI", lambda cache: None)
+    monkeypatch.setattr(api, "Research", lambda cache: None)
+    monkeypatch.setattr(api, "draft_from_link", lambda link, folder, ai, tell: draft)
+    job = finish(client, client.post("/api/read-issue", json={"link": "https://github.com/a/b/issues/1"}))
+    assert job["state"] == "done" and job["record"] is None and job["draft"]["working_printed"] == "2026"
+    assert "folder" not in job["draft"] and client.get("/api/investigations").json() == []
+    done = finish(client, client.post("/api/investigations", json={"read": job["id"]}))
+    assert client.get(f"/api/investigations/{done['record']}").json()["verdict"] == "Switch found"
+    assert client.post("/api/investigations", json={"read": "gone"}).status_code == 404
+
+
+def test_a_link_problem_is_shown(client, monkeypatch):
+    def broken(*args):
+        raise api.LinkError("This issue has no Python code")
+    monkeypatch.setattr(api, "AI", lambda cache: None)
+    monkeypatch.setattr(api, "draft_from_link", broken)
+    job = finish(client, client.post("/api/read-issue", json={"link": "https://github.com/a/b/issues/1"}))
+    assert (job["state"], job["error"]) == ("failed", "This issue has no Python code")
+    assert client.post("/api/read-issue", json={"link": "https://evil.example/a/b/issues/1"}).status_code == 400

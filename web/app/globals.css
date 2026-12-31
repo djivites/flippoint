@@ -268,6 +268,29 @@ details.part { padding: 10px 22px; }
 .row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row[aria-current] { background: var(--blue-soft); }
 
+/* A bug read from a GitHub link. */
+.link-form { padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.link-form > * + * { margin-top: 8px; }
+.stage.reading ol { max-height: 420px; }
+.draft-code { margin-top: 18px; background: #0b1130; color: #fff; }
+.draft h3 { margin-top: 24px; font-size: 20px; font-weight: 700; }
+.printed { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px; }
+.printed > div { padding: 16px 18px; border-radius: 12px; background: #fff; color: var(--ink); min-width: 0; border-top: 6px solid #46dba0; }
+.printed > .bad { border-top-color: #ff8a76; }
+.printed strong { display: block; font-size: 17px; }
+.printed code { display: block; margin-top: 10px; font-size: 15px; font-weight: 500; }
+.found-facts { list-style: none; padding: 0; margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+.found-facts li { padding: 7px 12px; border-radius: 8px; background: #1626b4; font-size: 14px; color: #d5dbff; }
+.found-facts .stated { background: #fff; color: var(--soft); }
+.found-facts b { font-family: var(--mono); font-weight: 600; color: #fff; }
+.found-facts .stated b { color: var(--ink); }
+.found-facts span { display: block; font-size: 13px; }
+.draft .buttons { margin-top: 18px; }
+.draft .yes { background: #ffc94d; border-color: #ffc94d; }
+.draft .yes:hover:not(:disabled) { background: #ffd87c; }
+.draft .no { background: transparent; color: #fff; border-color: #9aa6ff; }
+.draft .no:hover:not(:disabled) { background: #1626b4; }
+
 /* Results */
 .attempts { list-style: none; padding: 0; display: grid; gap: 14px; }
 .tag { display: inline-block; margin-right: 10px; padding: 1px 9px; border-radius: 6px; font-weight: 650; font-size: 14px; }
@@ -346,6 +369,7 @@ td { white-space: nowrap; }
   .issues thead { position: absolute; clip-path: inset(50%); }
   .issues tr { display: block; padding: 12px 0; border-bottom: 1px solid var(--line); }
   .issues td { display: block; padding: 2px 0; border: 0; }
+  .printed { grid-template-columns: minmax(0, 1fr); }
   .order-row { grid-template-columns: minmax(0, 1fr) auto; }
   .order-boxes { grid-column: 1 / -1; grid-row: 2; }
   .cities { grid-template-columns: minmax(0, 1fr); gap: 14px; }
