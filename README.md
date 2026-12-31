@@ -6,11 +6,14 @@ FlipPoint finds that difference and proves it both ways: adding it makes the tes
 
 ![The page at work, sped up: the levers move while tests run, the proof replays, Dubai fails and London passes live, a real Werkzeug issue is solved, and all issues are listed](docs/images/demo.gif)
 
+**Paste a GitHub issue link and it starts from there.** FlipPoint reads the issue, finds its code and versions, rebuilds the packages as they were that day, and shows the bug happening before it looks for the cause.
+
 The levers are the real differences between two setups. They move as each test runs, and afterwards you can pull them yourself. The levers show only saved results, so a combination that was never run says "Not tested". Choosing a city runs the test live.
 
 - [Start in five minutes](#start-in-five-minutes)
 - [How it works](#how-it-works)
 - [What it finds](#what-it-finds)
+- [Start from a GitHub link](#start-from-a-github-link)
 - [Use it on your own bug](#use-it-on-your-own-bug)
 - [Evaluation](#evaluation)
 - [Limits](#limits)
@@ -54,7 +57,7 @@ python scripts/check_setup.py
 python api.py
 ```
 
-The check should end with `Ready.` Open http://127.0.0.1:8000, choose a demo and press **Investigate**. The first run of each demo is slower because it builds container images.
+The check should end with `Ready.` Open http://127.0.0.1:8000, paste an issue link, or choose a demo and press **Investigate**. The first run of each demo is slower because it builds container images.
 
 No keys yet? This runs the timezone demo with a hand-written test and no AI:
 
@@ -162,6 +165,30 @@ Tests run in a container with no network, no added privileges, limited memory an
 
 These charts are drawn by [scripts/readme_images.py](scripts/readme_images.py) from [docs/measurements.json](docs/measurements.json), measured on one Windows laptop. Your times will differ, and new AI calls add to them.
 
+## Start from a GitHub link
+
+Paste the link on the page, or run:
+
+```
+python flippoint.py https://github.com/pallets/werkzeug/issues/2789
+```
+
+1. AI finds the code, the versions and the Python version in the issue. Plain code then checks that every line and version is really written there, so nothing invented is run.
+2. FlipPoint looks up the packages as they were on the day of the issue, and runs the issue's code with them in a locked container.
+3. It tries earlier dates, then later ones, until the same code works. That gives the setup to compare with.
+4. You see both results and say whether this is the reported bug. Only then does it look for the cause.
+
+We tried four issues on 31 December 2026 with nothing but the link. Three gave a proven switch:
+
+| Issue | Code printed | Works with | Switch |
+|---|---|---|---|
+| [Werkzeug 2789](https://github.com/pallets/werkzeug/issues/2789) | `ImportError: cannot import name 'url_quote'` | April 2023 | werkzeug 2.2.3 -> 3.0.0 |
+| [Click 2926](https://github.com/pallets/click/issues/2926) | `AssertionError: ''` | November 2024 | click 8.1.0 -> 8.2.0 |
+| [NumPy 26898](https://github.com/numpy/numpy/issues/26898) | `AssertionError: Arrays are not equal` | November 2024, after a fix | numpy 2.1.3 -> 2.0.0 |
+| [Pydantic 7821](https://github.com/pydantic/pydantic/issues/7821) | `ValidationError: 2 validation errors` | No version tried | None: "no working setup was found" |
+
+It needs an issue with Python code that runs by itself, without a network. When there is none, FlipPoint says so, and you can use the way below.
+
 ## Use it on your own bug
 
 **1. The reporter captures the bug.** Send them one file, [flippoint_capture.py](capture/flippoint_capture.py). It needs only Python 3.8 or newer. They run it with the same Python as the failing app:
@@ -195,6 +222,7 @@ Only this computer can open the page, because it can read local folders and star
 |---|---|
 | The AI service | The issue, the report without its setup, the project's source files and the package changes |
 | Tavily | Package names, versions and the symptom |
+| GitHub and PyPI | The issue number, and the names of its packages |
 | Nobody | Your keys, which stay in `.env` |
 
 FlipPoint works with any OpenAI-compatible service. Set `AI_API_KEY`, `AI_BASE_URL` and `AI_MODEL` in `.env`. It uses Groq today. Replies are saved in `.cache/`, so repeating a run costs nothing.
@@ -269,7 +297,8 @@ backend/
   triage.py         the list of all issues
   models.py         the data that everything shares
   proof/            containers, proof gate, flips, pairs, flip point, cities, verdict
-  services/         AI, Tavily, GitHub
+  from_github.py    from an issue link to both setups
+  services/         AI, Tavily, GitHub, past packages
   storage/          project files, saved replies, saved results
 web/                the page (Next.js and Three.js)
 capture/            the script that reporters run
@@ -295,7 +324,7 @@ flowchart TB
     end
     P <--> API
     PROOF --> BOX[["Docker containers"]]
-    SERV --> OUT(["AI service, Tavily, GitHub"])
+    SERV --> OUT(["AI service, Tavily, GitHub, PyPI"])
 ```
 
 | Command | What it does |
