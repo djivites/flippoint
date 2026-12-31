@@ -170,24 +170,26 @@ def pair() -> None:
 
 
 def film() -> None:
-    """Turn the recorded frames into a small GIF: one investigation and its proof, about 3x speed."""
+    """Turn the recorded frames into a small GIF: the parts listed under film_parts, each as
+    [first second, last second, speed]. Look at the frames and update them after a new recording."""
     from PIL import Image
 
     files = sorted((ROOT / "results" / "frames").glob("*.jpg"), key=lambda p: float(p.stem))
     stamps = [float(p.stem) for p in files]
-    speed, rate, long = 2.6, 8, DATA["film_seconds"]
-    pictures, moment = [], stamps[0] + 1
-    while moment < min(stamps[-1], stamps[0] + long):
-        index = max(i for i, s in enumerate(stamps) if s <= moment)
-        pictures.append(Image.open(files[index]).convert("RGB").resize((960, 600), Image.LANCZOS))
-        moment += speed / rate
+    rate, pictures = 8, []
+    for first, last, speed in DATA["film_parts"]:
+        moment = first
+        while moment < last:
+            index = max(i for i, s in enumerate(stamps) if s <= stamps[0] + moment)
+            pictures.append(Image.open(files[index]).convert("RGB").resize((960, 600), Image.LANCZOS))
+            moment += speed / rate
     # A GIF has few colours, so small coloured parts need a reserved place.
-    kept = ["#ffc94d", "#46dba0", "#ff6a52", "#ff8a76", BLUE, INK, "#e4e8ff", "#def2e6", "#fce4de"]
-    palette = Image.new("RGB", (960, 600 * 4 + 60 * len(kept)))
+    kept = ["#ffc94d", "#46dba0", "#ff6a52", "#ff8a76", "#6fe6b4", "#ffb3a6", BLUE, INK, "#e4e8ff", "#def2e6", "#fce4de"]
+    palette = Image.new("RGB", (960, 600 * 6 + 60 * len(kept)))
     for number, colour in enumerate(kept):
-        palette.paste(colour, (0, 2400 + 60 * number, 960, 2460 + 60 * number))
-    for number in range(4):
-        palette.paste(pictures[(len(pictures) - 1) * number // 3], (0, 600 * number))
+        palette.paste(colour, (0, 3600 + 60 * number, 960, 3660 + 60 * number))
+    for number in range(6):
+        palette.paste(pictures[(len(pictures) - 1) * number // 5], (0, 600 * number))
     palette = palette.quantize(160, dither=Image.Dither.NONE)
     small = [p.quantize(palette=palette, dither=Image.Dither.NONE) for p in pictures]
     small[0].save(OUT / "demo.gif", save_all=True, append_images=small[1:], duration=1000 // rate, loop=0, optimize=True)
