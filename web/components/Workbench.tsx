@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { api, message, type Demo, type Job, type OwnBug, type RecordView, type Summary } from "@/lib/api";
+import { DraftStage, LinkForm, ReadingStage } from "./FromGitHub";
 import HowItWorks from "./HowItWorks";
 import MaintainerList from "./MaintainerList";
 import { Section, Switch } from "./Parts";
@@ -27,7 +28,7 @@ export default function Workbench() {
   const [source, setSource] = useState("invoice");
   const [guess, setGuess] = useState<{ issue: string; text: string } | null>(null);
 
-  const busy = jobId !== null && !(job?.id === jobId && job.state === "failed");
+  const busy = jobId !== null && !(job?.id === jobId && (job.state === "failed" || job.draft !== null));
   const demo = demos.find((item) => item.id === source);
   const shownJob = job?.id === jobId ? job : null;
   const shownRecord = record && String(record.id) === recordId ? record : null;
@@ -69,7 +70,7 @@ export default function Workbench() {
           router.replace(`/?record=${next.record}`);
           return;
         }
-        if (next.state === "failed") return;
+        if (next.state === "failed" || next.draft) return;
       } catch (problem) {
         if (!current) return;
         setError(message(problem));
@@ -97,7 +98,7 @@ export default function Workbench() {
   const chooseSource = (id: string) => {
     setSource(id);
     setGuess(null);
-    if (recordId || listing) router.push("/");
+    if (recordId || jobId || listing) router.push("/");
   };
   const act = (request: Promise<Job>) => request.then(follow, (problem) => setError(message(problem)));
 
@@ -105,7 +106,7 @@ export default function Workbench() {
     <div className="page">
       <header>
         <h1>
-          <button type="button" onClick={() => router.push("/")}>
+          <button type="button" onClick={() => chooseSource(source || "invoice")}>
             <Switch on />
             FlipPoint
           </button>
@@ -119,6 +120,13 @@ export default function Workbench() {
       <div className="columns">
         <aside>
           <Section number={1} title="Report">
+            <LinkForm
+              busy={busy}
+              onRead={async (link) => {
+                follow(await api.readIssue(link));
+                setSource("");
+              }}
+            />
             <ReportForm demos={demos} source={source} onSource={chooseSource} busy={busy} onStart={start} />
           </Section>
           {recent.length > 0 && (
@@ -160,12 +168,27 @@ export default function Workbench() {
                 <p className="error" role="alert">
                   {shownJob.error}
                 </p>
-                <button type="button" onClick={() => router.back()}>
+                <button
+                  type="button"
+                  onClick={() => (shownJob.link ? chooseSource("invoice") : router.back())}
+                >
                   Go back
                 </button>
               </section>
             ) : (
-              shownJob && <RunStage job={shownJob} />
+              shownJob &&
+              (shownJob.draft ? (
+                <DraftStage
+                  draft={shownJob.draft}
+                  link={shownJob.case?.link ?? ""}
+                  onYes={() => act(api.start({ read: shownJob.id }))}
+                  onNo={() => chooseSource("invoice")}
+                />
+              ) : shownJob.link ? (
+                <ReadingStage job={shownJob} />
+              ) : (
+                <RunStage job={shownJob} />
+              ))
             )
           ) : shownRecord ? (
             <ResultStage

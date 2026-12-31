@@ -121,7 +121,7 @@ export default function ReportForm({ demos, source, onSource, busy, onStart }: {
   return (
     <form onSubmit={submit}>
       <fieldset className="choices">
-        <legend>Start from</legend>
+        <legend>Or start from</legend>
         {[...demos.map(({ id, name }) => ({ id, name })), { id: OWN, name: "My own bug" }].map(({ id, name }) => (
           <label key={id} className={source === id ? "choice chosen" : "choice"}>
             <input
@@ -205,7 +205,7 @@ export default function ReportForm({ demos, source, onSource, busy, onStart }: {
           {error}
         </p>
       )}
-      <button type="submit" className="primary" disabled={busy}>
+      <button type="submit" className="primary" disabled={busy || !source}>
         {busy ? "Investigating" : "Investigate"}
       </button>
       <p className="hint">

@@ -20,6 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from backend.from_github import Draft, LinkError, draft_from_link
 from backend.investigation import Tell, approve, investigate, rerun_command, retest, save
 from backend.models import Case, Report, Result, Run, Setup, Verdict
 from backend.paths import RESULTS, ROOT
@@ -29,7 +30,7 @@ from backend.proof.flips import list_differences, summarize
 from backend.proof.gate import crash_in
 from backend.proof.runner import Runner
 from backend.services.ai import AI, AIError
-from backend.services.github_issue import IssueError, load_issue
+from backend.services.github_issue import IssueError, api_url, load_issue
 from backend.services.research import Research
 from backend.storage.cache import Cache
 from backend.storage.store import Record, Store
@@ -62,6 +63,8 @@ class Job(BaseModel):
     messages: list[str] = []
     record: int | None = None
     error: str = ""
+    link: str = ""  # Set when the job reads a GitHub issue.
+    draft: dict | None = None  # What was found there.
     case: dict | None = None  # so the page can draw the switches while the tests run
 
 
@@ -70,25 +73,32 @@ class Jobs:
 
     def __init__(self) -> None:
         self._jobs: dict[str, Job] = {}
+        self._drafts: dict[str, Draft] = {}
         self._lock = threading.Lock()
         self._pool = ThreadPoolExecutor(1)
 
-    def start(self, work: Callable[[Tell], int], case: Case | None = None) -> Job:
-        job = Job(id=uuid.uuid4().hex, case=case and case_view(case))
+    def start(self, work: Callable[[Tell], int | Draft], case: Case | None = None, link: str = "") -> Job:
+        job = Job(id=uuid.uuid4().hex, case=case and case_view(case), link=link)
         with self._lock:
             finished = [key for key, old in self._jobs.items() if old.state in ("done", "failed")]
             for key in finished[:max(0, len(self._jobs) + 1 - MAX_JOBS)]:
                 del self._jobs[key]
+                self._drafts.pop(key, None)
             self._jobs[job.id] = job
         self._pool.submit(self._run, job, work)
         return job
 
-    def _run(self, job: Job, work: Callable[[Tell], int]) -> None:
+    def _run(self, job: Job, work: Callable[[Tell], int | Draft]) -> None:
         job.state = "running"
         try:
-            job.record = work(job.messages.append)
+            made = work(job.messages.append)
+            if isinstance(made, Draft):
+                self._drafts[job.id] = made
+                job.case, job.draft = case_view(made.case), made.model_dump(exclude={"case", "folder"})
+            else:
+                job.record = made
             job.state = "done"
-        except (AIError, Rejected) as error:
+        except (AIError, Rejected, LinkError, IssueError) as error:
             job.error, job.state = str(error), "failed"
         except Exception as error:
             log.exception("Investigation failed")
@@ -96,6 +106,9 @@ class Jobs:
 
     def get(self, number: str) -> Job | None:
         return self._jobs.get(number)
+
+    def draft(self, number: str) -> Draft | None:
+        return self._drafts.get(number)
 
 
 class Rejected(Exception):
@@ -114,6 +127,8 @@ class OwnBug(BaseModel):
 class NewInvestigation(BaseModel):
     demo: str | None = None
     own: OwnBug | None = None
+    # The job that read a GitHub issue. Sending it means a person agreed that this is the reported bug.
+    read: str | None = None
 
 
 class EditedTest(BaseModel):
@@ -298,6 +313,15 @@ def create_app(store: Store | None = None, jobs: Jobs | None = None) -> FastAPI:
         except IssueError as error:
             raise HTTPException(400, str(error)) from error
 
+    @app.post("/api/read-issue", status_code=202)
+    def read_issue(body: IssueLink) -> Job:
+        """Fill in everything from the link, and run the issue's code in both setups."""
+        try:
+            link = api_url(body.link)
+        except IssueError as error:
+            raise HTTPException(400, str(error)) from error
+        return jobs.start(lambda tell: draft_from_link(body.link, new_folder(), AI(Cache()), tell), link=link)
+
     @app.get("/api/capture-script")
     def capture_script() -> FileResponse:
         return FileResponse(ROOT / "capture" / "flippoint_capture.py", filename="flippoint_capture.py",
@@ -310,6 +334,11 @@ def create_app(store: Store | None = None, jobs: Jobs | None = None) -> FastAPI:
             case, folder = Case.model_validate_json(path.read_text(encoding="utf-8")), path.parent
         elif body.own:
             case, folder = own_case(body.own), ROOT
+        elif body.read:
+            draft = jobs.draft(body.read)
+            if draft is None:
+                raise HTTPException(404, "That issue is no longer loaded. Paste its link again.")
+            case, folder = draft.case.model_copy(update={"test_confirmed": True}), ROOT
         else:
             raise HTTPException(400, "Choose a demo or describe your own bug.")
 
