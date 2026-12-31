@@ -268,6 +268,27 @@ async def perform(tab: Browser) -> dict:
     check("numpy: 1.26.4" in await tab.js("document.querySelector('.stage .cause').innerText"),
           f"NumPy found in {times['totals']:.0f} s")
 
+    print("The link box, not in the script but on the page")
+    await tab.js("scrollTo({top: 0})")
+    await tab.click("FlipPoint")
+    await tab.wait("Every environment bug has a switch")
+    await asyncio.sleep(1)
+    start = time.monotonic()
+    await tab.js("document.getElementById('issue-link').focus()")
+    await tab.call("Input.insertText", text="https://github.com/pallets/werkzeug/issues/2789")
+    await asyncio.sleep(1)
+    await tab.click("Read the issue")
+    await tab.wait("Is this the bug?", 120)
+    check("cannot import name 'url_quote'" in await tab.js("document.querySelector('.printed .bad').innerText"),
+          f"the link alone repeats the bug in {time.monotonic() - start:.0f} s")
+    await asyncio.sleep(2)
+    await tab.click("Yes, find the cause")
+    await tab.wait("Switch found", 120)
+    await tab.wait("Replay the proof", 20)
+    check("werkzeug: 2.2.3" in await tab.js("document.querySelector('.stage .cause').innerText"),
+          "Werkzeug is found from the link")
+    await asyncio.sleep(9)  # The proof plays by itself.
+
     print("If something goes wrong")
     await tab.js("scrollTo({top: 0})")
     await tab.js("[...document.querySelectorAll('.past button')].find(e => e.innerText.includes('Dates')).click()")
