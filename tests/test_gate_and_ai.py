@@ -119,6 +119,23 @@ def test_install_paths_do_not_have_to_match():
 
 def test_compared_values_ignores_other_shapes():
     assert compared_values("assert 1 < 2") is None
+    assert compared_values("assert 'a == b' < 'c'") is None
+
+
+def test_compared_values_reads_text_and_lists():
+    """pytest adds 'AssertionError: ' and a comparison when the values are text or lists."""
+    text = "AssertionError: assert '2027-01-01' == '2026-12-31'\n  \n  - 2026-12-31\n  + 2027-01-01"
+    assert compared_values(text) == ("2027-01-01", "2026-12-31")
+    assert compared_values("AssertionError: assert 'a == b' == 'c'") == ("a == b", "c")
+    assert compared_values("AssertionError: assert [1, 2] == [2, 1]\n  At index 0") == ("[1, 2]", "[2, 1]")
+    assert compared_values("assert 2027 == 2026") == (2027, 2026)
+
+
+def test_a_text_failure_matches_the_report():
+    message = "AssertionError: assert '01:30' == '20:00'\n  \n  - 20:00\n  + 01:30"
+    runs = [Run(outcome="FAIL", error_type="AssertionError", message=message)] * 3
+    assert check_failure(runs, Report(setup=SETUP, expected="20:00", actual="01:30"))[0]
+    assert not check_failure(runs, Report(setup=SETUP, expected="20:00", actual="02:30"))[0]
 
 
 def test_cache_sends_once_and_never_saves_failures(tmp_path):

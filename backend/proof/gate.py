@@ -176,11 +176,27 @@ def as_value(text: str) -> object:
 
 
 def compared_values(message: str) -> tuple[object, object] | None:
-    """Read both sides of pytest's 'assert 2027 == 2026'."""
+    """Read both sides of pytest's 'assert 2027 == 2026'.
+
+    When pytest adds an explanation, as for text and lists, it starts with 'AssertionError: '.
+    """
     for line in message.splitlines():
-        if line.startswith("assert "):
-            sides = line.removeprefix("assert ").split(" == ")
-            return (as_value(sides[0]), as_value(sides[1])) if len(sides) == 2 else None
+        line = line.removeprefix("AssertionError: ")
+        if not line.startswith("assert "):
+            continue
+        text = line.removeprefix("assert ")
+        try:
+            found = ast.parse(text, mode="eval").body
+        except (SyntaxError, ValueError):
+            found = None  # Not plain values, such as an object's repr.
+        if isinstance(found, ast.Compare):
+            if len(found.ops) != 1 or not isinstance(found.ops[0], ast.Eq):
+                return None
+            sides = (found.left, found.comparators[0])
+            actual, expected = (as_value(ast.get_source_segment(text, side) or "") for side in sides)
+            return actual, expected
+        sides = text.split(" == ")
+        return (as_value(sides[0]), as_value(sides[1])) if len(sides) == 2 else None
     return None
 
 
