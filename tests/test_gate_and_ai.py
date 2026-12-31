@@ -9,7 +9,7 @@ from backend import investigation
 from backend.investigation import investigate
 from backend.models import Case, Difference, IssueFacts, Report, Run, Setup, Verdict, WrittenTest
 from backend.proof.gate import check_code, check_failure, check_sides, compared_values, crash_in
-from backend.services.ai import AI, AIError, Ranking
+from backend.services.ai import AI, AIError, Ranking, describe
 from backend.services.research import NO_EVIDENCE, Research
 from backend.storage.cache import Cache
 from backend.storage.project import find_quote, read_files
@@ -119,6 +119,23 @@ def test_install_paths_do_not_have_to_match():
 
 def test_compared_values_ignores_other_shapes():
     assert compared_values("assert 1 < 2") is None
+    assert compared_values("assert 'a == b' < 'c'") is None
+
+
+def test_compared_values_reads_text_and_lists():
+    """pytest adds 'AssertionError: ' and a comparison when the values are text or lists."""
+    text = "AssertionError: assert '2027-01-01' == '2026-12-31'\n  \n  - 2026-12-31\n  + 2027-01-01"
+    assert compared_values(text) == ("2027-01-01", "2026-12-31")
+    assert compared_values("AssertionError: assert 'a == b' == 'c'") == ("a == b", "c")
+    assert compared_values("AssertionError: assert [1, 2] == [2, 1]\n  At index 0") == ("[1, 2]", "[2, 1]")
+    assert compared_values("assert 2027 == 2026") == (2027, 2026)
+
+
+def test_a_text_failure_matches_the_report():
+    message = "AssertionError: assert '01:30' == '20:00'\n  \n  - 20:00\n  + 01:30"
+    runs = [Run(outcome="FAIL", error_type="AssertionError", message=message)] * 3
+    assert check_failure(runs, Report(setup=SETUP, expected="20:00", actual="01:30"))[0]
+    assert not check_failure(runs, Report(setup=SETUP, expected="20:00", actual="02:30"))[0]
 
 
 def test_cache_sends_once_and_never_saves_failures(tmp_path):
@@ -200,7 +217,7 @@ def test_hidden_pages_are_left_out(tmp_path):
 
 
 def test_direct_imports_come_first_and_searches_are_limited(tmp_path):
-    many = [Difference(kind="package", name=f"p{i}", working="1", reporter="2") for i in range(9)]
+    many = [Difference(kind="package", name=f"p{i}", working="1", reporter="2") for i in range(12)]
     queries = []
     def search(query):
         queries.append(query)
@@ -208,6 +225,9 @@ def test_direct_imports_come_first_and_searches_are_limited(tmp_path):
     suspects, _ = Research(Cache(tmp_path), search).rank(many, "s", {"a.py": "import p7"}, RankAI())
     assert suspects[0].difference.name == "p7"
     assert len(queries) == 5 and any(q.startswith("p7 ") for q in queries)
+    queries.clear()
+    Research(Cache(tmp_path), search).rank(many, "cannot import 'x' from 'p11.urls'", {}, RankAI())
+    assert len(queries) == 5 and any(q.startswith("p11 ") for q in queries)
 
 
 class WriterAI:
@@ -280,3 +300,13 @@ def test_unsourced_expectation_needs_the_maintainer(tmp_path):
 
 def test_attempt_limit_matches_the_prd():
     assert investigation.MAX_ATTEMPTS == 3
+
+
+def test_service_errors_do_not_show_account_details():
+    class RateLimitError(Exception):
+        pass
+
+    text = ("Error code: 429 - Rate limit reached for model `m` in organization `org_abc123` on requests per day (RPD): "
+            "Limit 100, Used 100. Please try again in 14m24s. Need more tokens?")
+    assert describe(RateLimitError(text)) == "RateLimitError: the limit of requests per day is used up. Try again in 14m24s."
+    assert "org_abc123" not in describe(ValueError(text))

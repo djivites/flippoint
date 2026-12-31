@@ -10,6 +10,10 @@ export type SwitchInfo = {
 
 export type CaseView = {
   issue: string;
+  link: string;
+  note: string;
+  /** The error the reporter saw, or empty if the app gave a wrong value instead. */
+  crash: string;
   expected: string;
   actual: string;
   command: string;
@@ -48,6 +52,18 @@ export type Flips = {
   pair_note: string;
 };
 
+export type City = { name: string; tz: string; lon: number; lat: number };
+
+export type CityRun = {
+  city: string;
+  tz: string;
+  offset: string;
+  outcome: string;
+  runs: number;
+  seconds: number;
+  message: string;
+};
+
 export type RecordView = {
   id: number;
   created: string;
@@ -64,6 +80,8 @@ export type RecordView = {
   attempts: { number: number; code: string; accepted: boolean; reason: string; source_quote: string }[];
   test: string;
   suspects: { text: string; reason: string; link: string | null }[];
+  /** For a proven package: its place in the test order, with and without the search. */
+  search_order: { name: string; place: number; without_search: number; of: number } | null;
   flips: Flips | null;
   flip_point: {
     label: string | null;
@@ -75,6 +93,8 @@ export type RecordView = {
   workaround: { setting: string; works: boolean; changes_time: boolean } | null;
   location: { file: string; line: number; text: string; reason: string } | null;
   rerun: string | null;
+  /** Empty when the timezone is not the switch. */
+  cities: City[];
 };
 
 export type Job = {
@@ -87,6 +107,16 @@ export type Job = {
 };
 
 export type Summary = { id: number; created: string; issue: string; verdict: string };
+
+export type Row = {
+  id: number;
+  issue: string;
+  verdict: string;
+  cause: string;
+  next: string;
+  /** Only evaluation cases have a known answer. */
+  correct: boolean | null;
+};
 
 export type OwnBug = {
   issue: string;
@@ -121,11 +151,13 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
 export const api = {
   demos: () => call<Demo[]>("demos"),
   recent: () => call<Summary[]>("investigations"),
+  list: () => call<Row[]>("list"),
   record: (id: string) => call<RecordView>(`investigations/${encodeURIComponent(id)}`),
   job: (id: string) => call<Job>(`jobs/${encodeURIComponent(id)}`),
   start: (body: { demo: string } | { own: OwnBug }) => call<Job>("investigations", body),
   approve: (id: number) => call<Job>(`investigations/${id}/approve`, {}),
   editTest: (id: number, code: string) => call<Job>(`investigations/${id}/test`, { code }),
+  city: (id: number, city: string) => call<CityRun>(`investigations/${id}/city`, { city }),
   issue: (link: string) => call<{ text: string }>("issue", { link }),
 };
 

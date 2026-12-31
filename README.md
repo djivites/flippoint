@@ -181,6 +181,12 @@ It runs the command, asks what they expected and shows the whole report. It save
 
 **3. You check the test.** The proof card shows where the expected value came from. Approve the test, or edit it and put it through the gate again. You can also copy a command that repeats the proof without AI.
 
+**4. Flip it yourself.** When the timezone is the switch, choose a city under the levers. The accepted test runs there at once, three times, in new containers. The test's clock stays at the same moment. For the invoice bug, Dubai fails and London passes.
+
+**5. Keep the test.** After you approve it, download it from the proof card and add it to the project, so that the bug cannot come back unnoticed.
+
+**All issues** shows every investigated issue once, sorted by verdict, with what to do next.
+
 Only this computer can open the page, because it can read local folders and start containers. Finished investigations are kept in `results/`.
 
 ### What is sent where
@@ -202,12 +208,35 @@ Thirty cases were planted by us. Five are real, solved GitHub issues from Werkze
 ```
 python eval/evaluate.py --check                 # check the cases themselves, no AI, about 5 minutes
 python eval/evaluate.py --only tz-day ok-total  # run a few with the AI
-python eval/evaluate.py                         # run all 35 and print the report
+python eval/evaluate.py --wait                  # run all 35, waiting when the AI service's limit is reached
+python eval/evaluate.py --add-to-page           # show the finished cases under "All issues"
 ```
 
 The report counts correct verdicts by type and false "Switch found" verdicts, compares FlipPoint with the same AI answering alone, and compares test runs with and without Tavily's ranking.
 
-**There is no score yet.** The full run waits for the final AI provider. Only three cases have been tried with AI so far, which is too few to judge anything.
+### Results
+
+One full run on Groq's `openai/gpt-oss-120b`, 31 December 2026. "AI alone" is the same model with the same issue, files and differences, but nothing to run.
+
+![Correct verdicts: FlipPoint 32 of 35, the same AI alone 26 of 35](docs/images/score.svg)
+
+| Case type | FlipPoint correct | AI alone correct |
+|---|---|---|
+| One cause | 11 of 12 | 11 of 12 |
+| Two causes | 6 of 6 | 5 of 6 |
+| Fails everywhere | 5 of 6 | 5 of 6 |
+| No bug | 5 of 6 | 0 of 6 |
+| Real issue | 5 of 5 | 5 of 5 |
+| **All** | **32 of 35** | **26 of 35** |
+| Wrong "Switch found" verdicts | **0** | **2** |
+
+**Where FlipPoint helps.** Most of the difference comes from reports with no reproducible bug. Reading alone, the AI said in all six that the bug was real. Where a cause exists, the AI often guesses it, and FlipPoint adds the proof. The real issues are public, so the model may have seen them in training.
+
+**What it got wrong.** In `numpy-text` and `ok-rounding` the AI wrote a wrong test, so the verdict was "Fails on all tested setups". The page marks that verdict "Needs human check". In `all-sort` the fault is FlipPoint's own: the proof gate read the reported 1.9 as a number, rejected a test that returned the text "1.9", and asked for more information. That is a known bug.
+
+**What the search saved.** Nothing in these cases: over the eight package cases, 56 test runs with Tavily, 56 without a search and 78 in alphabetical order. FlipPoint already tries the packages that the app imports first, and those were the guilty ones. The search helps when the app never imports the guilty package. In the real-issue demo it moves Werkzeug from seventh place to first. The search also finds the source shown on the proof card.
+
+**What to keep in mind.** The cases are small, we wrote 30 of them, and this is one run of one model. The first cases also exposed a bug in FlipPoint: the proof gate rejected every test that compared text. We fixed it and ran those cases again. The three wrong answers above changed nothing in the code.
 
 ## Limits
 
@@ -237,13 +266,14 @@ backend/
   investigation.py  one whole investigation, from issue to proof card
   server.py         the page's API
   cli.py            the terminal version
+  triage.py         the list of all issues
   models.py         the data that everything shares
-  proof/            containers, proof gate, flips, pairs, flip point, verdict
+  proof/            containers, proof gate, flips, pairs, flip point, cities, verdict
   services/         AI, Tavily, GitHub
   storage/          project files, saved replies, saved results
 web/                the page (Next.js and Three.js)
 capture/            the script that reporters run
-demo/               three demo bugs
+demo/               four demo bugs, one from a real GitHub issue
 eval/               the 35 evaluation cases and their scoring
 scripts/            setup check, rehearsal, README pictures
 tests/              fast tests and container tests

@@ -4,6 +4,7 @@ It serves the JSON API under /api and the built page from web/out at the same ad
 """
 
 import logging
+import re
 import threading
 import uuid
 from collections.abc import Callable
@@ -14,26 +15,31 @@ from pathlib import Path
 import uvicorn
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from backend.investigation import Tell, approve, investigate, rerun_command, retest, save
-from backend.models import Case, Report, Run, Setup, Verdict
+from backend.models import Case, Report, Result, Run, Setup, Verdict
 from backend.paths import RESULTS, ROOT
+from backend.proof.cities import CITIES, city_list, run_city, test_file, timezone_cause
 from backend.proof.flip_point import expected_places, label
 from backend.proof.flips import list_differences, summarize
+from backend.proof.gate import crash_in
+from backend.proof.runner import Runner
 from backend.services.ai import AI, AIError
 from backend.services.github_issue import IssueError, load_issue
 from backend.services.research import Research
 from backend.storage.cache import Cache
 from backend.storage.store import Record, Store
+from backend.triage import known_answer, triage
 
 HOST, PORT = "127.0.0.1", 8000
 PAGE = ROOT / "web" / "out"
 DEMOS = {
     "invoice": ("Timezone", ROOT / "demo" / "invoice" / "case.json"),
+    "flask_site": ("Real issue", ROOT / "demo" / "flask_site" / "case.json"),
     "totals": ("Package", ROOT / "demo" / "totals" / "case.json"),
     "sessions": ("Two causes", ROOT / "demo" / "sessions" / "case.json"),
 }
@@ -114,6 +120,10 @@ class EditedTest(BaseModel):
     code: str = Field(max_length=20_000)
 
 
+class City(BaseModel):
+    city: str
+
+
 class IssueLink(BaseModel):
     link: str
 
@@ -163,20 +173,39 @@ def runs_view(runs: list[Run]) -> dict:
 
 def case_view(case: Case) -> dict:
     report = case.report
-    return {"issue": case.issue, "expected": report.expected, "actual": report.actual, "command": report.command,
+    crash = crash_in(report.output)
+    return {"issue": case.issue, "link": case.link, "note": case.note, "crash": re.sub(r" \([^()]*[/\\][^()]*\)$", "", ": ".join(filter(None, crash or ()))),
+            "expected": report.expected, "actual": report.actual, "command": report.command,
             "skipped": report.skipped_packages, "working": case.working.model_dump(),
             "reporter": report.setup.model_dump(),
             "switches": [{"text": str(d), **d.model_dump()}
                          for d in list_differences(case.working, report.setup)]}
 
 
+def accepted_test(record: Record) -> str | None:
+    """The code of the test behind the proof."""
+    for attempt in reversed(record.result.attempts):
+        if attempt.accepted:
+            return attempt.code
+    path = Path(record.case.test) if record.case.test else None
+    return path.read_text(encoding="utf-8") if path and path.is_file() else None
+
+
+def search_order(result: Result) -> dict | None:
+    """Where the search put the proven package, and where it would have been without the search."""
+    switch = result.flips.switch if result.flips else None
+    ranked = [s.difference.name for s in result.suspects]
+    if switch is None or switch.kind != "package" or switch.name not in result.plain_order \
+            or not any(s.link for s in result.suspects):
+        return None
+    return {"name": switch.name, "place": ranked.index(switch.name) + 1,
+            "without_search": result.plain_order.index(switch.name) + 1, "of": len(ranked)}
+
+
 def record_view(record: Record) -> dict:
     """Everything the page shows, already worded, so the rules stay in Python."""
     result, flips, point = record.result, record.result.flips, record.result.flip_point
-    accepted = next((a.code for a in reversed(result.attempts) if a.accepted), None)
-    test_file = Path(record.case.test) if record.case.test else None
-    if accepted is None and test_file and test_file.is_file():
-        accepted = test_file.read_text(encoding="utf-8")
+    accepted = accepted_test(record)
     view = {
         "id": record.id, "created": record.created, "case": case_view(record.case),
         "verdict": result.verdict.value, "meaning": MEANING[result.verdict],
@@ -187,7 +216,9 @@ def record_view(record: Record) -> dict:
         "attempts": [a.model_dump() for a in result.attempts],
         "test": accepted or (result.attempts[-1].code if result.attempts else ""),
         "suspects": [{"text": str(s.difference), "reason": s.reason, "link": s.link} for s in result.suspects],
+        "search_order": search_order(result),
         "flips": None, "flip_point": None, "location": None, "workaround": None, "rerun": None,
+        "cities": city_list() if timezone_cause(flips) else [],
     }
     if flips:
         pair = flips.pair
@@ -236,6 +267,7 @@ def optional_ai() -> AI | None:
 def create_app(store: Store | None = None, jobs: Jobs | None = None) -> FastAPI:
     load_dotenv(ROOT / ".env")
     store, jobs = store or Store(), jobs or Jobs()
+    one_city = threading.Lock()  # Each city starts three containers.
     app = FastAPI(title="FlipPoint")
     # The server reads local folders and starts containers. These two checks stop other
     # websites from using it through the visitor's browser.
@@ -297,11 +329,48 @@ def create_app(store: Store | None = None, jobs: Jobs | None = None) -> FastAPI:
     @app.get("/api/investigations")
     def recent() -> list[dict]:
         return [{"id": r.id, "created": r.created, "issue": r.result.issue.splitlines()[0][:120],
-                 "verdict": r.result.verdict.value} for r in store.recent()]
+                 "verdict": r.result.verdict.value}
+                for r in store.recent(200) if known_answer(Path(r.folder)) is None][:20]
+
+    @app.get("/api/list")
+    def everything() -> list[dict]:
+        return triage(store.recent(1000))
 
     @app.get("/api/investigations/{number}")
     def one(number: int) -> dict:
         return record_view(record_or_404(number))
+
+    @app.post("/api/investigations/{number}/city")
+    def city(number: int, body: City) -> dict:
+        """Run the accepted test now, on the reporter's setup, in another city's timezone."""
+        record = record_or_404(number)
+        if body.city not in CITIES:
+            raise HTTPException(400, "Choose a city from the list.")
+        if timezone_cause(record.result.flips) is None:
+            raise HTTPException(400, "The timezone is not the switch in this investigation.")
+        project, test = Path(record.case.project), Path(record.case.test or "")
+        if not project.is_dir() or not test.is_file():
+            raise HTTPException(400, "The project or its test is no longer on this computer.")
+        if not one_city.acquire(blocking=False):
+            raise HTTPException(409, "Another city is still running. Try again in a moment.")
+        try:
+            runner = Runner(project, test)
+            runner.crash = crash_in(record.case.report.output)
+            return run_city(runner, record.case, record.result.flips, body.city)
+        finally:
+            one_city.release()
+
+    @app.get("/api/investigations/{number}/test-file")
+    def download_test(number: int) -> Response:
+        record = record_or_404(number)
+        code = accepted_test(record)
+        if not record.result.approved or record.result.flips is None or code is None:
+            raise HTTPException(400, "A maintainer must approve the test first.")
+        workaround = record.result.workaround
+        text = test_file(record.case, record.result.flips, code,
+                         workaround.setting if workaround and workaround.works else "")
+        return Response(text, media_type="text/x-python",
+                        headers={"Content-Disposition": 'attachment; filename="test_issue.py"'})
 
     @app.post("/api/investigations/{number}/approve", status_code=202)
     def approve_test(number: int) -> Job:

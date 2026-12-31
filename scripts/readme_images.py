@@ -218,6 +218,9 @@ def main() -> None:
          ["#99a4c0", BLUE, BLUE])
     bars("cases.svg", f"{sum(DATA['evaluation_cases'].values())} evaluation cases, each with a known answer",
          "Number of cases by type", list(DATA["evaluation_cases"].items()), "")
+    score = DATA["evaluation_score"]
+    bars("score.svg", "Tests beat reading", f"Correct verdicts in {score['cases']} cases with known answers",
+         [("FlipPoint", score["flippoint"]), ("The same AI alone", score["ai_alone"])], f" of {score['cases']}", [BLUE, "#99a4c0"])
     if options.film:
         film()
 

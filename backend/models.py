@@ -4,7 +4,7 @@ import re
 from enum import Enum
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 Outcome = Literal["PASS", "FAIL", "ERROR"]
 # FLAKY: the repeats disagree.
@@ -78,6 +78,8 @@ class Case(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     issue: str
+    link: str = Field(default="", pattern=r"^(https://github\.com/[\w.-]+/[\w.-]+/issues/\d+)?$")
+    note: str = ""  # Shown beside the link, such as how the project differs from the real one.
     project: str
     # Leave empty to have the AI write the test.
     test: str | None = None
@@ -237,6 +239,8 @@ class Result(BaseModel):
     facts: IssueFacts | None = None
     attempts: list[Attempt] = []
     suspects: list[Suspect] = []
+    # The names in the order FlipPoint would have used without a search.
+    plain_order: list[str] = []
     flips: FlipResult | None = None
     flip_point: FlipPoint | None = None
     workaround: Workaround | None = None

@@ -3,7 +3,8 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { CaseView, Job, RecordView } from "@/lib/api";
-import { causesOf, idleBoard, proofSteps, recorded, resultBoard, runningBoard, type BoardView } from "@/lib/board";
+import { causesOf, idleBoard, liveBoard, proofSteps, recorded, resultBoard, runningBoard, type BoardView } from "@/lib/board";
+import Cities, { type Live } from "./Cities";
 import { Switch } from "./Parts";
 import { useReducedMotion, useWebGL } from "./three";
 
@@ -130,6 +131,11 @@ export function ResultStage({ record, guess }: { record: RecordView; guess: stri
   const [on, setOn] = useState<ReadonlySet<string>>(() => new Set());
   // The number of the step being shown while the proof plays, or null.
   const [playing, setPlaying] = useState<number | null>(record.found ? 0 : null);
+  const [live, setLive] = useState<Live | null>(null);
+  const showLive = (next: Live | null) => {
+    setPlaying(null);
+    setLive(next);
+  };
 
   useEffect(() => {
     if (playing === null) return;
@@ -150,6 +156,7 @@ export function ResultStage({ record, guess }: { record: RecordView; guess: stri
 
   const show = (texts: Iterable<string>) => {
     setPlaying(null);
+    setLive(null);
     setOn(new Set(texts));
   };
   const toggle = (text: string) => {
@@ -167,16 +174,26 @@ export function ResultStage({ record, guess }: { record: RecordView; guess: stri
       <h2 id="stage-title">{record.verdict}</h2>
       {record.found && record.flips && <p className="cause">{record.flips.cause}</p>}
       {guess && <Guess record={record} guess={guess} />}
-      <Console view={resultBoard(record, on)} onToggle={record.flips ? toggle : null} />
+      <Console
+        view={live ? liveBoard(record, live.city, live.run) : resultBoard(record, on)}
+        onToggle={record.flips ? toggle : null} />
       {record.flips && (
         <>
           <p className="caption" aria-live={playing === null ? "polite" : "off"}>
-            {current >= 0 ? steps[current].name : `${on.size} of ${record.case.switches.length} switches on`}:{" "}
-            <strong>{outcomeText(record, on)}</strong>
+            {live ? (
+              <>
+                Reporter&apos;s setup, in {live.city.name}: <strong>{live.run ? live.run.outcome : "running now"}</strong>
+              </>
+            ) : (
+              <>
+                {current >= 0 ? steps[current].name : `${on.size} of ${record.case.switches.length} switches on`}:{" "}
+                <strong>{outcomeText(record, on)}</strong>
+              </>
+            )}
           </p>
           <div className="steps">
             {steps.map((step, index) => (
-              <button key={step.name} type="button" aria-pressed={index === current} onClick={() => show(step.on)}>
+              <button key={step.name} type="button" aria-pressed={!live && index === current} onClick={() => show(step.on)}>
                 {step.name}
               </button>
             ))}
@@ -185,6 +202,7 @@ export function ResultStage({ record, guess }: { record: RecordView; guess: stri
                 type="button"
                 className="replay"
                 onClick={() => {
+                  setLive(null);
                   setOn(new Set());
                   setPlaying(0);
                 }}
@@ -194,8 +212,9 @@ export function ResultStage({ record, guess }: { record: RecordView; guess: stri
             )}
           </div>
           <p className="aside-note">
-            Pull any lever yourself. The screen shows saved results only, so a combination that was never run says so.
+            Pull any lever yourself. Levers show saved results only, so a combination that was never run says so.
           </p>
+          {record.cities.length > 0 && <Cities record={record} live={live} onLive={showLive} />}
         </>
       )}
       <a href="#part-4">Go to the proof card</a>

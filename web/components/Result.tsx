@@ -205,8 +205,25 @@ function Offsets({ point }: { point: NonNullable<RecordView["flip_point"]> }) {
   );
 }
 
+/** One box per difference. The filled box is the switch, at the place where it is tested. */
+function OrderRow({ label, place, of }: { label: string; place: number; of: number }) {
+  return (
+    <p className="order-row">
+      <span>{label}</span>
+      <span className="order-boxes" aria-hidden="true">
+        {Array.from({ length: of }, (_, index) => (
+          <i key={index} className={index + 1 === place ? "here" : index + 1 < place ? "before" : undefined} />
+        ))}
+      </span>
+      <strong>
+        {place} of {of}
+      </strong>
+    </p>
+  );
+}
+
 function CardPart({ record, busy, onApprove }: { record: RecordView } & Omit<Actions, "onEdit">) {
-  const { flips, flip_point: point, workaround, location } = record;
+  const { flips, flip_point: point, workaround, location, search_order: order } = record;
   const sources = record.suspects.filter((suspect) => suspect.link);
   const noEvidence = record.suspects.filter((suspect) => suspect.reason === "no evidence found");
   return (
@@ -259,7 +276,22 @@ function CardPart({ record, busy, onApprove }: { record: RecordView } & Omit<Act
         ))}
         {sources.length > 0 && (
           <>
-            <h4>Sources</h4>
+            <h4>Sources, found with Tavily</h4>
+            {order && (
+              <div className="order">
+                <OrderRow label="Order from the search" place={order.place} of={order.of} />
+                <OrderRow label="Order without a search" place={order.without_search} of={order.of} />
+                <p className="hint">
+                  {order.name} was tested {order.place === 1 ? "first" : `number ${order.place}`}.{" "}
+                  {order.without_search > order.place
+                    ? `Without the search, it would have been number ${order.without_search} of ${order.of}.`
+                    : order.without_search === order.place
+                      ? "The search did not change its place here."
+                      : "Here the search made it later, not earlier."}{" "}
+                  The order never decides the verdict.
+                </p>
+              </div>
+            )}
             <ul className="plain">
               {sources.map((suspect) => (
                 <li key={suspect.text}>
@@ -293,7 +325,19 @@ function CardPart({ record, busy, onApprove }: { record: RecordView } & Omit<Act
             </div>
           </>
         )}
-        {record.approved && <p className="approved">Test approved by a maintainer.</p>}
+        {record.approved && (
+          <>
+            <p className="approved">Test approved by a maintainer.</p>
+            {flips && (
+              <>
+                <a className="button" href={`/api/investigations/${record.id}/test-file`} download="test_issue.py">
+                  Download the test
+                </a>
+                <p className="hint">Add it to the project, so that this bug cannot come back unnoticed.</p>
+              </>
+            )}
+          </>
+        )}
         {record.can_approve && (
           <>
             <button type="button" className="primary" onClick={onApprove} disabled={busy}>

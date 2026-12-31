@@ -14,7 +14,7 @@ from backend.proof.runner import Runner
 from backend.proof.verdict import decide, without_a_test
 from backend.services.ai import AI, AIError
 from backend.services.location import where_to_look
-from backend.services.research import Research
+from backend.services.research import Research, without_search
 from backend.storage.project import find_quote, read_files
 from backend.storage.store import Record, Store
 
@@ -118,6 +118,7 @@ def investigate(case: Case, folder: Path, output: Path, ai: AI | None = None,
         tell("Ranking the differences")
         result.suspects, notes = research.rank(differences, symptom, files, ai)
         result.notes += notes
+        result.plain_order = [d.name for d in without_search(differences, files)]
         suspects = [suspect.difference for suspect in result.suspects]
     flips = result.flips = find_switch(runner, case.working, case.reporter, suspects, tell)
     if decide(flips, True) is Verdict.SWITCH_NOT_FOUND:
@@ -177,7 +178,8 @@ def approve(record: Record, store: Store, make_runner=Runner, tell: Tell = lambd
         # The switch may already be proven, but the flip point and workaround were never tested.
         new = investigate(case, Path(record.folder), Path(record.folder), ai, make_runner=make_runner, tell=tell)
         result = new.model_copy(update={
-            "facts": old.facts, "attempts": old.attempts, "suspects": old.suspects})
+            "facts": old.facts, "attempts": old.attempts, "suspects": old.suspects,
+            "plain_order": old.plain_order})
     else:
         result = old.model_copy(update={"test_confirmed": True, "needs_human_check": False})
     result.approved = True
@@ -208,5 +210,6 @@ def retest(record: Record, code: str, output: Path, store: Store, make_runner=Ru
     attempt = Attempt(number=len(old.attempts) + 1, code=code, accepted=True,
                       reason=f"Edited by a maintainer. {reason}")
     result = investigate(case, output, output, ai, make_runner=make_runner, tell=tell).model_copy(update={
-        "facts": old.facts, "suspects": old.suspects, "attempts": [*old.attempts, attempt], "approved": True})
+        "facts": old.facts, "suspects": old.suspects, "plain_order": old.plain_order,
+        "attempts": [*old.attempts, attempt], "approved": True})
     return save(case, output, output, result, store), ""

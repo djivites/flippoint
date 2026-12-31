@@ -1,6 +1,7 @@
 """Search for known package changes and put the likeliest suspects first."""
 
 import os
+import re
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlparse
 
@@ -29,6 +30,14 @@ def imports_first(differences: list[Difference], files: dict[str, str]) -> list[
     return sorted(differences, key=lambda d: not is_direct(d))
 
 
+def without_search(differences: list[Difference], files: dict[str, str]) -> list[Difference]:
+    """The test order when no search is made."""
+    # A timezone needs no new image, so it is the cheapest check. A new Python is the slowest.
+    return ([d for d in differences if d.kind == "timezone"]
+            + imports_first([d for d in differences if d.kind == "package"], files)
+            + [d for d in differences if d.kind == "python"])
+
+
 def tavily_search(query: str) -> list[dict]:
     client = TavilyClient(os.environ.get("TAVILY_API_KEY", ""))
     found = client.search(query, max_results=4, timeout=20)["results"]
@@ -50,8 +59,8 @@ class Research:
     def rank(self, differences: list[Difference], symptom: str, files: dict[str, str],
              ai: AI) -> tuple[list[Suspect], list[str]]:
         """Return every difference in test order, and notes about anything that went wrong."""
-        packages = imports_first([d for d in differences if d.kind == "package"], files)
-        # A timezone needs no new image, so it is the cheapest check. A new Python is the slowest.
+        plain = without_search(differences, files)
+        packages = [d for d in plain if d.kind == "package"]
         first = [Suspect(difference=d, reason="cheapest to test")
                  for d in differences if d.kind == "timezone"]
         last = [Suspect(difference=d, reason="slowest to test")
@@ -70,7 +79,11 @@ class Research:
             except Exception as error:  # The Tavily client raises many unrelated types.
                 return error
 
-        searched = packages[:MAX_SEARCHES]
+        searched = packages
+        if len(packages) > MAX_SEARCHES:
+            # Do not miss a package that the error names. Only the searches change, not the test order.
+            words = set(re.findall(r"[a-z0-9]+(?:[-_][a-z0-9]+)*", symptom.lower()))
+            searched = sorted(packages, key=lambda d: d.name not in words)[:MAX_SEARCHES]
         with ThreadPoolExecutor(MAX_SEARCHES) as pool:
             for difference, found in zip(searched, pool.map(look_up, searched)):
                 if not isinstance(found, Exception):

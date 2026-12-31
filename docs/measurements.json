@@ -109,5 +109,10 @@
     "Fails everywhere": 6,
     "No bug": 6,
     "Real GitHub issues": 5
+  },
+  "evaluation_score": {
+    "cases": 35,
+    "flippoint": 32,
+    "ai_alone": 26
   }
 }

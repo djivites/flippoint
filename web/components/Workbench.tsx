@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { api, message, type Demo, type Job, type OwnBug, type RecordView, type Summary } from "@/lib/api";
 import HowItWorks from "./HowItWorks";
+import MaintainerList from "./MaintainerList";
 import { Section, Switch } from "./Parts";
 import ReportForm from "./ReportForm";
 import Result from "./Result";
@@ -16,6 +17,7 @@ export default function Workbench() {
   const search = useSearchParams();
   const recordId = search.get("record");
   const jobId = search.get("job");
+  const listing = search.get("list") !== null && !jobId && !recordId;
 
   const [demos, setDemos] = useState<Demo[]>([]);
   const [recent, setRecent] = useState<Summary[]>([]);
@@ -95,7 +97,7 @@ export default function Workbench() {
   const chooseSource = (id: string) => {
     setSource(id);
     setGuess(null);
-    if (recordId) router.push("/");
+    if (recordId || listing) router.push("/");
   };
   const act = (request: Promise<Job>) => request.then(follow, (problem) => setError(message(problem)));
 
@@ -109,6 +111,9 @@ export default function Workbench() {
           </button>
         </h1>
         <p>Find the setting that turns a bug on, and prove it.</p>
+        <button type="button" className="to-list" aria-current={listing ? "page" : undefined} onClick={() => router.push("/?list")}>
+          All issues
+        </button>
       </header>
 
       <div className="columns">
@@ -146,7 +151,9 @@ export default function Workbench() {
               {error}
             </p>
           )}
-          {jobId ? (
+          {listing ? (
+            <MaintainerList onOpen={(id) => router.push(`/?record=${id}`)} />
+          ) : jobId ? (
             shownJob?.state === "failed" ? (
               <section className="stage progress">
                 <h2>Stopped, no verdict</h2>
@@ -183,7 +190,7 @@ export default function Workbench() {
               onEdit={(code) => act(api.editTest(shownRecord.id, code))}
             />
           )}
-          {!jobId && !recordId && <HowItWorks />}
+          {!jobId && !recordId && !listing && <HowItWorks />}
         </main>
       </div>
     </div>
