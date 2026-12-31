@@ -37,46 +37,63 @@ VOICE, SPEED, RATE = "af_heart", 1.06, 24000
 WIDTH, HEIGHT, SCALE, BAR = 1600, 824, 1.2, 92  # The bar under the page holds the captions.
 
 # What the voice should say when the written word misleads it.
-SOUNDS = {"FlipPoint": "Flip Point", "Werkzeug": "Verk-tsoyg", "2789": "twenty-seven eighty-nine",
-          "UTC+4": "U T C plus four", "UTC+3:30": "U T C plus three thirty", "35": "thirty-five", "32": "thirty-two",
+SOUNDS = {"FlipPoint": "Flip Point", "Werkzeug": "Verk-tsoyg", "NumPy": "Num Pie", "2.0": "two point oh", "Werkzeug 3": "Verk-tsoyg three",
+          "35": "thirty-five", "32": "thirty-two",
           "26": "twenty-six"}
 
 LINES = {
-    "title": "FlipPoint finds the setting that turns a bug on, and proves it.",
-    "issue": "Dates are wrong, please fix. That is the whole bug report.",
-    "differ": "The app works for the maintainer, but not for the reporter. "
-              "Their computers differ in three ways: Python, a package, and the timezone.",
-    "guess": "Most people would guess Python. So let's pull that lever, and investigate.",
-    "live": "The tests are running live. AI read the report, and wrote one test. "
-            "It must fail the same way as the report, three times.",
-    "locked": "Every lever that moves is a real run, in a locked container with no network and no keys.",
-    "offsets": "The timezone looks guilty. So FlipPoint also searches for the exact offset where the bug starts.",
-    "found": "Switch found. It was the timezone, not Python. Here is the proof.",
-    "p1": "Working setup: pass.",
-    "p2": "Add only the timezone: fail.",
-    "p3": "The reporter's full setup: fail.",
-    "p4": "Take only the timezone away: pass.",
+    "github": "This is GitHub, live. A new version of Werkzeug came out, and someone's Flask app stopped starting.",
+    "report": "The report has an error, a few versions, and one line of code. "
+              "Now somebody has to rebuild that computer, and find the cause.",
+    "copy": "FlipPoint does that. So I copy the link, and nothing else.",
+    "paste": "I paste it, and press one button.",
+    "fetch": "This is running live, with no saved answers. It fetches the issue, and AI finds the code and the versions.",
+    "past": "Then it goes back in time. It installs the packages from that day, and runs the code in a locked container.",
+    "again": "Look: the same error as in the report. The bug just happened again, here.",
+    "april": "With the packages from six months earlier, the same code works. So something in between broke it.",
+    "filled": "The white boxes were in the issue. Plain code checked that, so AI cannot invent them. "
+              "FlipPoint worked out the others.",
+    "yes": "A person confirms that this is the bug. Now, find the cause.",
+    "search": "Tavily searches the release notes, and AI picks what to try first. "
+              "That changes only the order, never the verdict.",
+    "locked": "Every lever that moves is a real run, in a container with no network and no keys.",
+    "found": "Switch found. It is Werkzeug 3. Here is the proof.",
+    "w1": "The older packages: pass.",
+    "w2": "Change only Werkzeug: fail.",
+    "w3": "The reporter's setup: fail.",
+    "w4": "Put only Werkzeug back: pass.",
     "plain": "Each proof is repeated three times. And plain code decides the answer, not AI.",
-    "city": "You can flip the switch yourself. Choose a city, and the test runs again, right now.",
+    "fix": "The proof card gives a fix that was tested on the reporter's setup: go back to the older Werkzeug.",
+    "numpy": "Was that luck? Here is another real one, from NumPy. Its strip function removes one letter too many.",
+    "same": "Same steps. Only the link.",
+    "forward": "Older versions do not have this function. So FlipPoint goes forward in time, to a version where it works.",
+    "builds": "Each date you see is a real setup, built again from the packages of that day.",
+    "honest": "And if the code works on no date, FlipPoint says so. We tried four links, and that happened with one of them.",
+    "numpyfound": "Switch found: NumPy 2.0.",
+    "team": "And in the issue, the NumPy team says the same. This is a regression in 2.0.",
+    "vague": "But many reports have no code at all. Dates are wrong, please fix. That is the whole report.",
+    "capture": "Here, the reporter runs one small file that saves their setup. "
+               "It differs in three ways: Python, a package, and the timezone.",
+    "live": "This time, AI writes the test. It must fail the same way as the report, three times.",
+    "offsets": "The timezone looks guilty. So FlipPoint also searches for the exact offset where the bug starts.",
+    "halves": "Each step is one more run, closer to the edge. Plus three passes. Plus four fails.",
+    "edge": "In this example, the bug starts at UTC plus four.",
+    "zone": "Switch found. It was the timezone.",
+    "city": "You can flip this switch yourself. Choose a city, and the test runs again, right now.",
     "dubai": "Dubai: fail. It is already next year there.",
     "london": "London: pass. Same code, same moment. Only the timezone changed.",
     "trust": "But AI wrote that test. Why trust it? By default, we don't.",
     "gate": "This second test looks fine, but the way it freezes the clock would hide the bug. "
             "FlipPoint rejects it, and says why.",
-    "card": "The proof card shows where the bug starts. UTC+4 fails, and UTC+3:30 passes.",
-    "fix": "It gives a workaround that was tested. The maintainer approves the test, "
-           "and downloads it for the project.",
-    "real": "Now a real GitHub issue: Werkzeug 2789.",
-    "small": "We wrote a small app with the versions it names. Seven packages changed at once.",
-    "search": "Tavily searches the release notes, and AI picks what to try first. "
-              "That changes only the order, never the verdict.",
-    "werkzeug": "The new Werkzeug breaks the app, and the old one fixes it.",
-    "order": "The search put it first. Without the search, it would have been last. And here is the source.",
+    "approve": "When the test is right, the maintainer approves it, and downloads it for the project.",
     "score": "We tested 35 cases with known answers. FlipPoint got 32 right, and never named a wrong switch.",
     "alone": "The same AI on its own got 26 right, and named two wrong ones.",
-    "limits": "FlipPoint covers Python versions, packages and timezones, with at most two causes together.",
+    "limits": "It covers Python versions, packages and timezones. "
+              "A link alone is enough when the issue has code that runs by itself.",
     "end": "Other tools give you an opinion about a bug. FlipPoint gives you its switch.",
 }
+WERKZEUG = "https://github.com/pallets/werkzeug/issues/2789"
+NUMPY = "https://github.com/numpy/numpy/issues/26898"
 
 CARD = """<!doctype html><meta charset=utf-8><style>
 body{margin:0;height:100vh;display:grid;place-content:center;justify-items:center;background:#2236e8;color:#fff;
@@ -99,6 +116,15 @@ window.demoMove = (x, y) => { c.style.transform = `translate(${x - 4}px,${y - 3}
 window.demoPress = (x, y) => { const r = document.createElement('div');
 r.style.cssText = `position:fixed;left:${x - 22}px;top:${y - 22}px;width:44px;height:44px;border-radius:50%;border:4px solid #ffc94d;z-index:99998;pointer-events:none`;
 document.documentElement.append(r); r.animate([{transform:'scale(.3)',opacity:1},{transform:'scale(1.3)',opacity:0}],500).onfinish = () => r.remove() } })()"""
+
+
+# Chrome records the page without its address bar, so the real address is drawn above it.
+ADDRESS = """(() => { if (document.getElementById('demo-address')) return; const b = document.createElement('div'); b.id = 'demo-address'; b.textContent = location.href;
+b.style.cssText = 'position:fixed;left:0;right:0;top:0;height:48px;z-index:99990;background:#dfe4ff;color:#10183a;font:600 20px/48px Segoe UI,sans-serif;padding-left:24px';
+document.documentElement.style.marginTop = '48px'; document.documentElement.append(b) })()"""
+# People who wrote on GitHub did not ask to be in this film.
+BLUR = """if (location.host === 'github.com') { const s = new CSSStyleSheet();
+s.replaceSync('img[src*="avatars"] { filter: blur(6px) }'); document.adoptedStyleSheets = [s] }"""
 
 
 def spoken(text: str) -> str:
@@ -125,7 +151,7 @@ def make_voice() -> dict[str, tuple[Path, float]]:
 
 
 class ToDisk(list):
-    """Frames go straight to disk, because three minutes of them do not fit in memory."""
+    """Frames go straight to disk, because minutes of them do not fit in memory."""
 
     def append(self, item) -> None:
         stamp, data = item
@@ -134,7 +160,12 @@ class ToDisk(list):
 
 class Show:
     def __init__(self, tab: Browser, voice: dict) -> None:
-        self.tab, self.voice, self.said = tab, voice, []
+        self.tab, self.voice, self.said, self.filming = tab, voice, [], False
+
+    async def film(self) -> None:
+        """Chrome stops filming when the page moves to another website, so start it again."""
+        if self.filming:
+            await self.tab.call("Page.startScreencast", format="jpeg", quality=92)
 
     async def say(self, name: str, pause: float = 0.35) -> None:
         self.said.append((time.time(), name))
@@ -146,6 +177,7 @@ class Show:
 
     async def go(self, path: str, text: str) -> None:
         await self.tab.call("Page.navigate", url=PAGE + path)
+        await self.film()
         await self.tab.wait(text)
         await self.tab.js(CURSOR)
 
@@ -192,49 +224,131 @@ def gate_output() -> str:
     return TERMINAL.replace("TEXT", f"{html.escape(code)}\n\n<u>&gt; {html.escape(command)}</u>\n\n{answer}")
 
 
+async def open_issue(show: Show, link: str) -> None:
+    """The real page on github.com, as anyone sees it."""
+    await show.tab.call("Page.navigate", url=link)
+    await show.film()
+    await show.tab.wait("New issue")
+    await asyncio.sleep(1.5)
+    await show.tab.js(ADDRESS)
+    await show.tab.js(CURSOR)
+
+
+async def copy_link(show: Show) -> None:
+    await show.press(420, 24)
+    await show.tab.js("document.getElementById('demo-address').style.background = '#ffc94d'")
+
+
+async def paste_link(show: Show, link: str) -> None:
+    await show.go("/", "Paste a GitHub issue link")
+    await asyncio.sleep(0.8)
+    await show.click("#issue-link")
+    await show.tab.call("Input.insertText", text=link)
+    await asyncio.sleep(0.8)
+    await show.click(".link-form button", "Read the issue")
+
+
+async def point_at(show: Show, find: str) -> None:
+    x, y = await show.place(find)
+    await show.tab.js(f"demoMove({x},{y})")
+
+
 async def perform(show: Show) -> None:
     tab = show.tab
     terminal = await asyncio.to_thread(gate_output)
-    await show.html(CARD.replace("SUB", "Find the setting that turns a bug on, and prove it"))
-    await tab.call("Page.startScreencast", format="jpeg", quality=92)
-    await asyncio.sleep(1)
-    await show.say("title", 0.8)
 
-    await show.go("/", "Dates are wrong, please fix")
+    # A real issue, from its page on GitHub to the proven cause.
+    await open_issue(show, WERKZEUG)
+    show.filming = True
+    await show.film()
+    await asyncio.sleep(1)
+    await show.say("github")
+    talk = asyncio.create_task(show.say("report"))
+    for text in ("ImportError", "FROM python", "Python version"):
+        await point_at(show, "[...document.querySelectorAll('.markdown-body code, .markdown-body li')]"
+                             f".find(e => e.innerText.includes('{text}'))")
+        await asyncio.sleep(1.5)
+    await talk
+    talk = asyncio.create_task(show.say("copy"))
+    await asyncio.sleep(1.6)
+    await copy_link(show)
+    await talk
+    talk = asyncio.create_task(show.say("paste"))
+    await paste_link(show, WERKZEUG)
+    await talk
+    for name in ("fetch", "past"):
+        await show.say(name)
+    await tab.wait("Is this the bug?", 60)
+    await point_at(show, "document.querySelector('.printed .bad code')")
+    await show.say("again")
+    await point_at(show, "document.querySelector('.printed > :last-child code')")
+    await show.say("april")
+    await point_at(show, "document.querySelector('.found-facts .stated')")
+    await show.say("filled")
+    talk = asyncio.create_task(show.say("yes"))
+    await asyncio.sleep(1.5)
+    await show.click("button.yes")
+    await talk
+    await show.say("search")
+    await show.say("locked")
+    await show.finished()
+    await show.click(".steps button", "Working setup")
+    await show.say("found")
+    for name, step in (("w1", "Working setup"), ("w2", "Working, plus"), ("w3", "Reporter's setup"),
+                       ("w4", "Reporter's, without")):
+        await show.click(".steps button", step)
+        await show.say(name, 0.5)
+    await show.say("plain")
+    await show.scroll(".card", "start")
+    await point_at(show, "document.querySelector(\"[aria-label$='workaround']\")")
+    await show.say("fix", 0.8)
+
+    # Another one, which was fixed later.
+    await open_issue(show, NUMPY)
+    await show.say("numpy")
+    await copy_link(show)
+    await asyncio.sleep(0.5)
+    talk = asyncio.create_task(show.say("same"))
+    await paste_link(show, NUMPY)
+    await talk
+    await show.say("forward", 1.5)
+    await show.say("builds", 1.5)
+    await show.say("honest")
+    await tab.wait("Is this the bug?", 90)
+    await asyncio.sleep(2)
+    await show.click("button.yes")
+    await show.finished()
+    await show.click(".steps button", "Working, plus")
+    await show.say("numpyfound", 1)
+    await open_issue(show, NUMPY)
+    find = "[...document.querySelectorAll('.markdown-body')].find(e => e.innerText.startsWith('This is a regression in 2.0'))"
+    await tab.js(f"({find}).scrollIntoView({{behavior:'smooth',block:'center'}})")
     await asyncio.sleep(1.2)
-    x, y = await show.place("document.querySelector('.issue')")
-    await tab.js(f"demoMove({x},{y + 14})")
-    await show.say("issue")
+    await point_at(show, find)
+    await show.say("team", 0.8)
+
+    # A report with no code and no versions.
+    await show.go("/", "Dates are wrong, please fix")
+    await asyncio.sleep(0.8)
+    await point_at(show, "document.querySelector('.issue')")
+    await show.say("vague")
     x, y, width, height = await tab.js("(() => { const r = document.querySelector('.console').getBoundingClientRect();"
                                        " return [r.x, r.y, r.width, r.height] })()")
-    talk = asyncio.create_task(show.say("differ"))
-    await asyncio.sleep(show.voice["differ"][1] - 3)
+    talk = asyncio.create_task(show.say("capture"))
+    await asyncio.sleep(show.voice["capture"][1] - 3)
     for part in (0.36, 0.5, 0.64):
         await tab.js(f"demoMove({x + width * part},{y + height * 0.8})")
         await asyncio.sleep(0.9)
     await talk
-    talk = asyncio.create_task(show.say("guess"))
-    await asyncio.sleep(2)
-    for part in (0.36, 0.33, 0.31, 0.39):  # The lever's place depends on the window.
-        await show.press(x + width * part, y + height * 0.66)
-        await asyncio.sleep(0.4)
-        if await tab.js("document.querySelector('.levers button').ariaPressed") == "true":
-            break
-    else:
-        raise Problem("The Python lever could not be pulled")
-    await talk
-    await show.click("form button.primary", "Investigate")
+    await show.click(".link-form + form button.primary", "Investigate")
     await asyncio.sleep(0.5)
-    for name in ("live", "locked", "offsets", "plain"):
-        await show.say(name)
+    await show.say("live")
+    await show.say("offsets", 1.5)
+    await show.say("halves", 1.5)
+    await show.say("edge")
     await show.finished()
-    await show.click(".steps button", "Working setup")
-    await show.say("found")
-    for name, step in (("p1", "Working setup"), ("p2", "Working, plus"), ("p3", "Reporter's setup"),
-                       ("p4", "Reporter's, without")):
-        await show.click(".steps button", step)
-        await show.say(name, 0.5)
-
+    await show.click(".steps button", "Working, plus")
+    await show.say("zone")
     await show.scroll(".cities")
     await show.say("city")
     for city in ("Dubai", "London"):
@@ -249,40 +363,16 @@ async def perform(show: Show) -> None:
     await show.html(terminal)
     await show.say("trust")
     await show.say("gate", 1)
-
     await show.go(f"/{record}", "Proof card")
-    await tab.js("document.querySelector('.flip-point').scrollIntoView({block:'center'})")
-    await asyncio.sleep(1)
-    await show.say("card")
-    talk = asyncio.create_task(show.say("fix"))
-    await show.scroll("[aria-label$='workaround']")
-    await show.click("[aria-label$='workaround']")
-    await asyncio.sleep(1)
     await show.scroll(".card button.primary")
+    talk = asyncio.create_task(show.say("approve"))
     await show.click(".card button.primary", "Approve test")
-    await talk
     await tab.wait("Download the test", 30)
     await tab.js(CURSOR)
     await show.scroll("a.button")
-    await tab.js("demoMove(...(r => [r.x + r.width / 2, r.y + r.height / 2])(document.querySelector('a.button').getBoundingClientRect()))")
-    await asyncio.sleep(1.4)
-
-    await show.go("/", "Dates are wrong, please fix")
-    await asyncio.sleep(0.6)
-    await show.click("label.choice", "Real issue")
-    await show.say("real")
-    await show.click("form button.primary", "Investigate")
-    await asyncio.sleep(0.4)
-    await show.say("small")
-    await show.say("search")
-    await show.finished()
-    await show.click(".steps button", "Working, plus")
-    talk = asyncio.create_task(show.say("werkzeug", 0.6))
-    await asyncio.sleep(1.4)
-    await show.click(".steps button", "Reporter's, without")
+    await point_at(show, "document.querySelector('a.button')")
     await talk
-    await show.scroll(".order")
-    await show.say("order", 0.6)
+    await asyncio.sleep(0.8)
 
     await tab.js("scrollTo({top:0})")
     await show.click("header .to-list", "All issues")
@@ -301,8 +391,10 @@ async def record(voice: dict) -> list[tuple[float, str]]:
     quiet = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
     shutil.rmtree(FRAMES, ignore_errors=True)
     FRAMES.mkdir(parents=True)
-    server = subprocess.Popen([str(PYTHON), "api.py"], cwd=ROOT, **quiet)
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
+        # An empty cache, so every AI answer and search in the film is made while it is recorded.
+        server = subprocess.Popen([str(PYTHON), "api.py"], cwd=ROOT, **quiet,
+                                  env={**os.environ, "FLIPPOINT_CACHE": str(Path(profile) / "cache")})
         chrome = subprocess.Popen([find_chrome(), "--headless=new", "--remote-debugging-port=9445", "--hide-scrollbars",
                                    f"--window-size={WIDTH},{HEIGHT}", f"--user-data-dir={profile}", "about:blank"], **quiet)
         try:
@@ -326,6 +418,7 @@ async def record(voice: dict) -> list[tuple[float, str]]:
                                deviceScaleFactor=SCALE, mobile=False)
                 await tab.call("Browser.grantPermissions", origin=PAGE,
                                permissions=["clipboardReadWrite", "clipboardSanitizedWrite"])
+                await tab.call("Page.addScriptToEvaluateOnNewDocument", source=BLUR)
                 show = Show(tab, voice)
                 await perform(show)
                 if tab.errors:
