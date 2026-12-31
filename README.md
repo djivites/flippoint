@@ -4,7 +4,7 @@ A user writes "Dates are wrong, please fix". It works on your machine. Somewhere
 
 FlipPoint finds that difference and proves it both ways: adding it makes the test fail, and removing it makes the test pass. It also finds the value where the bug starts and a workaround that has been tested. An AI writes the test. **An AI never decides the answer.** Plain Python code does, from test results.
 
-![The page at work, sped up: the levers move while tests run, the proof replays, Dubai fails and London passes live, a real Werkzeug issue is solved, and all issues are listed](docs/images/demo.gif)
+![The page at work, sped up: a GitHub issue link is pasted, the bug from the issue happens again, the levers move while tests run and Werkzeug is proven to be the cause. Then a timezone bug is solved, and Dubai fails and London passes live](docs/images/demo.gif)
 
 **Paste a GitHub issue link and it starts from there.** FlipPoint reads the issue, finds its code and versions, rebuilds the packages as they were that day, and shows the bug happening before it looks for the cause.
 
