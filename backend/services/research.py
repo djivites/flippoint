@@ -1,6 +1,7 @@
 """Search for known package changes and put the likeliest suspects first."""
 
 import os
+import re
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlparse
 
@@ -78,7 +79,11 @@ class Research:
             except Exception as error:  # The Tavily client raises many unrelated types.
                 return error
 
-        searched = packages[:MAX_SEARCHES]
+        searched = packages
+        if len(packages) > MAX_SEARCHES:
+            # Do not miss a package that the error names. Only the searches change, not the test order.
+            words = set(re.findall(r"[a-z0-9]+(?:[-_][a-z0-9]+)*", symptom.lower()))
+            searched = sorted(packages, key=lambda d: d.name not in words)[:MAX_SEARCHES]
         with ThreadPoolExecutor(MAX_SEARCHES) as pool:
             for difference, found in zip(searched, pool.map(look_up, searched)):
                 if not isinstance(found, Exception):

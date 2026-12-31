@@ -1,0 +1,38 @@
+{
+  "issue": "werkzeug 3.0.0 Import issue with url_quote\n\nNot getting this issue with version before 3.0.0.",
+  "link": "https://github.com/pallets/werkzeug/issues/2789",
+  "note": "The app is a small one written for this demo, with the versions of Flask and Werkzeug from the issue.",
+  "project": "app",
+  "working": {
+    "python": "3.11",
+    "packages": {
+      "certifi": "2024.2.2",
+      "click": "8.1.7",
+      "flask": "2.2.2",
+      "idna": "3.6",
+      "itsdangerous": "2.1.2",
+      "jinja2": "3.1.2",
+      "markupsafe": "2.1.3",
+      "werkzeug": "2.3.8"
+    }
+  },
+  "report": {
+    "command": "python site_app.py",
+    "expected": "Hello, world!",
+    "output": "Traceback (most recent call last):\n  File \"/home/user/app/site_app.py\", line 2, in <module>\n    from flask import Flask\nImportError: cannot import name 'url_quote' from 'werkzeug.urls' (/usr/local/lib/python3.11/site-packages/werkzeug/urls.py)",
+    "os": "Linux",
+    "setup": {
+      "python": "3.11",
+      "packages": {
+        "certifi": "2024.8.30",
+        "click": "8.1.8",
+        "flask": "2.2.2",
+        "idna": "3.10",
+        "itsdangerous": "2.2.0",
+        "jinja2": "3.1.4",
+        "markupsafe": "2.1.5",
+        "werkzeug": "3.0.0"
+      }
+    }
+  }
+}

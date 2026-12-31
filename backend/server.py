@@ -20,7 +20,7 @@ from pydantic import BaseModel, Field, ValidationError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from backend.investigation import Tell, approve, investigate, rerun_command, retest, save
-from backend.models import Case, Report, Run, Setup, Verdict
+from backend.models import Case, Report, Result, Run, Setup, Verdict
 from backend.paths import RESULTS, ROOT
 from backend.proof.cities import CITIES, city_list, run_city, test_file, timezone_cause
 from backend.proof.flip_point import expected_places, label
@@ -37,7 +37,7 @@ HOST, PORT = "127.0.0.1", 8000
 PAGE = ROOT / "web" / "out"
 DEMOS = {
     "invoice": ("Timezone", ROOT / "demo" / "invoice" / "case.json"),
-    "download": ("Real issue", ROOT / "demo" / "download" / "case.json"),
+    "flask_site": ("Real issue", ROOT / "demo" / "flask_site" / "case.json"),
     "totals": ("Package", ROOT / "demo" / "totals" / "case.json"),
     "sessions": ("Two causes", ROOT / "demo" / "sessions" / "case.json"),
 }
@@ -189,6 +189,17 @@ def accepted_test(record: Record) -> str | None:
     return path.read_text(encoding="utf-8") if path and path.is_file() else None
 
 
+def search_order(result: Result) -> dict | None:
+    """Where the search put the proven package, and where it would have been without the search."""
+    switch = result.flips.switch if result.flips else None
+    ranked = [s.difference.name for s in result.suspects]
+    if switch is None or switch.kind != "package" or switch.name not in result.plain_order \
+            or not any(s.link for s in result.suspects):
+        return None
+    return {"name": switch.name, "place": ranked.index(switch.name) + 1,
+            "without_search": result.plain_order.index(switch.name) + 1, "of": len(ranked)}
+
+
 def record_view(record: Record) -> dict:
     """Everything the page shows, already worded, so the rules stay in Python."""
     result, flips, point = record.result, record.result.flips, record.result.flip_point
@@ -203,6 +214,7 @@ def record_view(record: Record) -> dict:
         "attempts": [a.model_dump() for a in result.attempts],
         "test": accepted or (result.attempts[-1].code if result.attempts else ""),
         "suspects": [{"text": str(s.difference), "reason": s.reason, "link": s.link} for s in result.suspects],
+        "search_order": search_order(result),
         "flips": None, "flip_point": None, "location": None, "workaround": None, "rerun": None,
         "cities": city_list() if timezone_cause(flips) else [],
     }

@@ -239,6 +239,8 @@ class Result(BaseModel):
     facts: IssueFacts | None = None
     attempts: list[Attempt] = []
     suspects: list[Suspect] = []
+    # The names in the order FlipPoint would have used without a search.
+    plain_order: list[str] = []
     flips: FlipResult | None = None
     flip_point: FlipPoint | None = None
     workaround: Workaround | None = None

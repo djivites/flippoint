@@ -217,7 +217,7 @@ def test_hidden_pages_are_left_out(tmp_path):
 
 
 def test_direct_imports_come_first_and_searches_are_limited(tmp_path):
-    many = [Difference(kind="package", name=f"p{i}", working="1", reporter="2") for i in range(9)]
+    many = [Difference(kind="package", name=f"p{i}", working="1", reporter="2") for i in range(12)]
     queries = []
     def search(query):
         queries.append(query)
@@ -225,6 +225,9 @@ def test_direct_imports_come_first_and_searches_are_limited(tmp_path):
     suspects, _ = Research(Cache(tmp_path), search).rank(many, "s", {"a.py": "import p7"}, RankAI())
     assert suspects[0].difference.name == "p7"
     assert len(queries) == 5 and any(q.startswith("p7 ") for q in queries)
+    queries.clear()
+    Research(Cache(tmp_path), search).rank(many, "cannot import 'x' from 'p11.urls'", {}, RankAI())
+    assert len(queries) == 5 and any(q.startswith("p11 ") for q in queries)
 
 
 class WriterAI:

@@ -80,6 +80,8 @@ export type RecordView = {
   attempts: { number: number; code: string; accepted: boolean; reason: string; source_quote: string }[];
   test: string;
   suspects: { text: string; reason: string; link: string | null }[];
+  /** For a proven package: its place in the test order, with and without the search. */
+  search_order: { name: string; place: number; without_search: number; of: number } | null;
   flips: Flips | null;
   flip_point: {
     label: string | null;

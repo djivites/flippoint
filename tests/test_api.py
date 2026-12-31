@@ -10,7 +10,7 @@ from test_capture_and_storage import FAIL, PASS, FakeRunner, demo_case, example
 
 from backend import server as api
 from backend.investigation import investigate, save
-from backend.models import Verdict
+from backend.models import Difference, Flip, FlipResult, Suspect, Verdict
 from backend.proof.cities import offset_at
 from backend.storage.store import Store
 
@@ -61,9 +61,9 @@ def test_other_websites_are_refused(client):
 
 def test_demos_hide_nothing_the_form_needs(client):
     demos = client.get("/api/demos").json()
-    assert [d["id"] for d in demos] == ["invoice", "download", "totals", "sessions"]
+    assert [d["id"] for d in demos] == ["invoice", "flask_site", "totals", "sessions"]
     assert demos[0]["expected"] == "2026" and demos[0]["reporter"]["tz"] == "Asia/Kolkata"
-    assert demos[1]["link"] == "https://github.com/pallets/werkzeug/issues/2789" and "not Werkzeug" in demos[1]["note"]
+    assert demos[1]["link"] == "https://github.com/pallets/werkzeug/issues/2789" and "written for this demo" in demos[1]["note"]
     assert demos[1]["crash"].startswith("ImportError: cannot import name 'url_quote'")
 
 
@@ -252,3 +252,17 @@ def test_the_test_can_be_downloaded_only_after_approval(client, store, tmp_path)
     assert "timezone: UTC -> Asia/Kolkata" in head and "TZ=UTC" in head and "time-machine" in head
     assert code.strip() == GOOD.strip()
     compile(reply.text, "test_issue.py", "exec")
+
+
+def test_the_page_says_where_the_search_put_the_switch(client, store, tmp_path):
+    def package(name):
+        return Difference(kind="package", name=name, working="1", reporter="2")
+
+    flips = FlipResult(working_runs=[PASS] * 3, reporter_runs=[FAIL] * 3, flips=[
+        Flip(difference=package("b"), status="switch", added=[FAIL] * 3, removed=[PASS] * 3)])
+    result = example().model_copy(update={
+        "flips": flips, "plain_order": ["a", "b"],
+        "suspects": [Suspect(difference=package("b"), link="https://example.org/b"), Suspect(difference=package("a"))]})
+    view = client.get(f"/api/investigations/{add(store, tmp_path, result)}").json()
+    assert view["search_order"] == {"name": "b", "place": 1, "without_search": 2, "of": 2}
+    assert client.get(f"/api/investigations/{add(store, tmp_path, example())}").json()["search_order"] is None
