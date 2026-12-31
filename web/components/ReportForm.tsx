@@ -20,6 +20,15 @@ export function CaseSummary({ view }: { view: CaseView }) {
   return (
     <div className="case">
       <p className="issue">{view.issue}</p>
+      {view.link && (
+        <p className="hint">
+          From{" "}
+          <a href={view.link} target="_blank" rel="noreferrer">
+            {view.link.replace("https://github.com/", "").replace("/issues/", " issue ")}
+          </a>
+          . {view.note}
+        </p>
+      )}
       <dl className="facts">
         <div>
           <dt>Expected</dt>
@@ -27,7 +36,7 @@ export function CaseSummary({ view }: { view: CaseView }) {
         </div>
         <div>
           <dt>Got</dt>
-          <dd>{view.actual || "not given"}</dd>
+          <dd>{view.actual || view.crash || "not given"}</dd>
         </div>
       </dl>
       <p className="command">

@@ -61,8 +61,16 @@ def test_other_websites_are_refused(client):
 
 def test_demos_hide_nothing_the_form_needs(client):
     demos = client.get("/api/demos").json()
-    assert [d["id"] for d in demos] == ["invoice", "totals", "sessions"]
+    assert [d["id"] for d in demos] == ["invoice", "download", "totals", "sessions"]
     assert demos[0]["expected"] == "2026" and demos[0]["reporter"]["tz"] == "Asia/Kolkata"
+    assert demos[1]["link"] == "https://github.com/pallets/werkzeug/issues/2789" and "not Werkzeug" in demos[1]["note"]
+    assert demos[1]["crash"].startswith("ImportError: cannot import name 'url_quote'")
+
+
+def test_a_case_link_must_be_a_github_issue():
+    for link in ("javascript:alert(1)", "https://evil.example/a/b/issues/1", "https://github.com/a/b/issues/1\nx"):
+        with pytest.raises(ValueError):
+            demo_case().model_validate({**demo_case().model_dump(), "link": link})
 
 
 @pytest.mark.parametrize("verdict", list(Verdict))

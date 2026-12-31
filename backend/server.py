@@ -37,6 +37,7 @@ HOST, PORT = "127.0.0.1", 8000
 PAGE = ROOT / "web" / "out"
 DEMOS = {
     "invoice": ("Timezone", ROOT / "demo" / "invoice" / "case.json"),
+    "download": ("Real issue", ROOT / "demo" / "download" / "case.json"),
     "totals": ("Package", ROOT / "demo" / "totals" / "case.json"),
     "sessions": ("Two causes", ROOT / "demo" / "sessions" / "case.json"),
 }
@@ -170,7 +171,9 @@ def runs_view(runs: list[Run]) -> dict:
 
 def case_view(case: Case) -> dict:
     report = case.report
-    return {"issue": case.issue, "expected": report.expected, "actual": report.actual, "command": report.command,
+    crash = crash_in(report.output)
+    return {"issue": case.issue, "link": case.link, "note": case.note, "crash": ": ".join(filter(None, crash or ())),
+            "expected": report.expected, "actual": report.actual, "command": report.command,
             "skipped": report.skipped_packages, "working": case.working.model_dump(),
             "reporter": report.setup.model_dump(),
             "switches": [{"text": str(d), **d.model_dump()}

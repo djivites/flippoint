@@ -10,6 +10,10 @@ export type SwitchInfo = {
 
 export type CaseView = {
   issue: string;
+  link: string;
+  note: string;
+  /** The error the reporter saw, or empty if the app gave a wrong value instead. */
+  crash: string;
   expected: string;
   actual: string;
   command: string;
