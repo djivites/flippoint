@@ -1,4 +1,4 @@
-import type { CaseView, Flips, RecordView, Runs, SwitchInfo } from "./api";
+import type { CaseView, City, CityRun, Flips, RecordView, Runs, SwitchInfo } from "./api";
 
 export type LeverState = "idle" | "testing" | "clear" | "switch" | "unsure";
 export type Lever = SwitchInfo & { on: boolean; state: LeverState };
@@ -119,6 +119,31 @@ export function recorded(record: RecordView, on: ReadonlySet<string>): Runs | nu
 }
 
 export type Step = { name: string; on: string[] };
+
+/** The reporter's setup in another city, tested just now. `run` is null while the test runs. */
+export function liveBoard(record: RecordView, city: City, run: CityRun | null): BoardView {
+  const everything = new Set(record.case.switches.map((item) => item.text));
+  const board = resultBoard(record, everything);
+  return {
+    levers: board.levers.map((item) =>
+      item.kind === "timezone"
+        ? {
+            ...item,
+            reporter: city.tz,
+            on: city.tz !== item.working,
+            state: !run ? "testing" : run.outcome === "FAIL" ? "switch" : run.outcome === "PASS" ? "clear" : "unsure",
+          }
+        : item,
+    ),
+    screen: run
+      ? {
+          title: run.outcome,
+          line: `${city.name}${run.offset && `, ${run.offset}`}. ${run.runs} live runs`,
+          tone: run.outcome === "PASS" ? "pass" : run.outcome === "FAIL" ? "fail" : "plain",
+        }
+      : { title: city.name, line: "Running the test there now", tone: "plain" },
+  };
+}
 
 /** The proof, one position of the switches at a time. */
 export function proofSteps(record: RecordView): Step[] {

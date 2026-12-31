@@ -8,6 +8,16 @@ import { COLOURS, ease, useReducedMotion } from "./three";
 
 export type Meridian = { minutes: number; outcome: string; starts: boolean };
 
+export type Pin = { lon: number; lat: number; outcome: string };
+
+const PIN: Record<string, string> = { PASS: COLOURS.pass, FAIL: COLOURS.fail, untested: "#ffffff" };
+
+function pinPlace({ lon, lat }: Pin): [number, number, number] {
+  const a = THREE.MathUtils.degToRad(lon);
+  const b = THREE.MathUtils.degToRad(lat);
+  return [Math.cos(b) * Math.sin(a) * 1.02, Math.sin(b) * 1.02, Math.cos(b) * Math.cos(a) * 1.02];
+}
+
 /** The sun moves 15 degrees an hour, so one minute of offset is a quarter of a degree. */
 const longitude = (minutes: number) => THREE.MathUtils.degToRad(minutes / 4);
 
@@ -33,7 +43,9 @@ function Land() {
   );
 }
 
-function World({ meridians, facing }: { meridians: Meridian[]; facing: number }) {
+type Props = { meridians: Meridian[]; pins?: Pin[]; facing: number };
+
+function World({ meridians, pins = [], facing }: Props) {
   const still = useReducedMotion();
   const spin = useRef<THREE.Group>(null);
   const turn = useRef({ value: -longitude(facing) - (still ? 0 : 2.4) });
@@ -48,6 +60,8 @@ function World({ meridians, facing }: { meridians: Meridian[]; facing: number })
     goal.current = -longitude(facing);
     invalidate();
   }, [facing, invalidate]);
+
+  useEffect(() => invalidate(), [pins, invalidate]);
 
   useEffect(() => {
     const area = gl.domElement;
@@ -101,12 +115,18 @@ function World({ meridians, facing }: { meridians: Meridian[]; facing: number })
             </mesh>
           </group>
         ))}
+        {pins.map((pin) => (
+          <mesh key={`${pin.lon} ${pin.lat}`} position={pinPlace(pin)}>
+            <sphereGeometry args={[pin.outcome === "untested" ? 0.026 : 0.055, 20, 16]} />
+            <meshBasicMaterial color={PIN[pin.outcome] ?? COLOURS.sun} toneMapped={false} />
+          </mesh>
+        ))}
       </group>
     </group>
   );
 }
 
-export default function Globe3D(props: { meridians: Meridian[]; facing: number }) {
+export default function Globe3D(props: Props) {
   return (
     <Canvas
       aria-hidden="true"

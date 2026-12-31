@@ -48,6 +48,18 @@ export type Flips = {
   pair_note: string;
 };
 
+export type City = { name: string; tz: string; lon: number; lat: number };
+
+export type CityRun = {
+  city: string;
+  tz: string;
+  offset: string;
+  outcome: string;
+  runs: number;
+  seconds: number;
+  message: string;
+};
+
 export type RecordView = {
   id: number;
   created: string;
@@ -75,6 +87,8 @@ export type RecordView = {
   workaround: { setting: string; works: boolean; changes_time: boolean } | null;
   location: { file: string; line: number; text: string; reason: string } | null;
   rerun: string | null;
+  /** Empty when the timezone is not the switch. */
+  cities: City[];
 };
 
 export type Job = {
@@ -126,6 +140,7 @@ export const api = {
   start: (body: { demo: string } | { own: OwnBug }) => call<Job>("investigations", body),
   approve: (id: number) => call<Job>(`investigations/${id}/approve`, {}),
   editTest: (id: number, code: string) => call<Job>(`investigations/${id}/test`, { code }),
+  city: (id: number, city: string) => call<CityRun>(`investigations/${id}/city`, { city }),
   issue: (link: string) => call<{ text: string }>("issue", { link }),
 };
 

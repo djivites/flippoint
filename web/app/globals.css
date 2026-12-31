@@ -82,6 +82,23 @@ aside, main { display: grid; gap: 20px; min-width: 0; }
 .steps button[aria-pressed="true"], .steps button.replay { background: #fff; color: var(--ink); border-color: #fff; }
 .steps button.replay { background: #ffc94d; border-color: #ffc94d; }
 
+/* The visitor chooses a city and the test runs there. */
+.cities { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 28px; align-items: center; margin-top: 22px; padding-top: 22px; border-top: 1px solid #6f7ff5; }
+.cities.plain-cities { grid-template-columns: minmax(0, 1fr); }
+.cities-globe { height: 260px; }
+.cities h3 { font-size: 24px; font-weight: 720; letter-spacing: -0.02em; }
+.cities p { margin-top: 8px; color: #dfe4ff; max-width: 62ch; }
+.city-buttons { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; margin-top: 14px; }
+.city-buttons button { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; background: #1626b4; color: #fff; border-color: #9aa6ff; padding: 9px 12px; }
+.city-buttons button:hover:not(:disabled) { background: var(--ink); }
+.city-buttons button:disabled { opacity: 0.8; }
+.city-buttons button[aria-pressed="true"] { border-color: #ffc94d; box-shadow: 0 0 0 1px #ffc94d; }
+.city-buttons span { font-size: 13px; font-weight: 750; }
+.city-buttons .pass span { color: #6fe6b4; }
+.city-buttons .fail span { color: #ffb3a6; }
+.cities .city-result { min-height: 3.1em; color: #fff; overflow-wrap: anywhere; }
+.cities .error { color: var(--fail); }
+
 .how { padding: 12px 0; }
 .how h2 { font-size: 24px; font-weight: 720; letter-spacing: -0.02em; }
 .how ol { list-style: none; padding: 0; margin: 18px 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
@@ -214,6 +231,8 @@ button {
 }
 button:hover:not(:disabled) { background: var(--ground); }
 button:disabled { opacity: 0.55; cursor: default; }
+a.button { display: inline-flex; align-items: center; min-height: 44px; padding: 9px 16px; border-radius: 8px; background: var(--blue); color: #fff; font-weight: 600; text-decoration: none; }
+a.button:hover { background: #1626b4; }
 button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
 button.primary:hover:not(:disabled) { background: #1626b4; }
 button.quiet { flex: none; min-height: 36px; padding: 4px 12px; font-size: 14px; }
@@ -303,6 +322,7 @@ td { white-space: nowrap; }
   .columns > main { order: -1; }
   .part, .past { padding: 18px 16px; }
   .steps button { flex: 1 1 100%; }
+  .cities { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .console { height: 430px; }
   .console.short { height: 280px; }
   .proof-row { grid-template-columns: auto minmax(0, 1fr); }

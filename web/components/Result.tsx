@@ -293,7 +293,19 @@ function CardPart({ record, busy, onApprove }: { record: RecordView } & Omit<Act
             </div>
           </>
         )}
-        {record.approved && <p className="approved">Test approved by a maintainer.</p>}
+        {record.approved && (
+          <>
+            <p className="approved">Test approved by a maintainer.</p>
+            {flips && (
+              <>
+                <a className="button" href={`/api/investigations/${record.id}/test-file`} download="test_issue.py">
+                  Download the test
+                </a>
+                <p className="hint">Add it to the project, so that this bug cannot come back unnoticed.</p>
+              </>
+            )}
+          </>
+        )}
         {record.can_approve && (
           <>
             <button type="button" className="primary" onClick={onApprove} disabled={busy}>

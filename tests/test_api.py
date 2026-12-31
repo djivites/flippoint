@@ -11,6 +11,7 @@ from test_capture_and_storage import FAIL, PASS, FakeRunner, demo_case, example
 from backend import server as api
 from backend.investigation import investigate, save
 from backend.models import Verdict
+from backend.proof.cities import offset_at
 from backend.storage.store import Store
 
 ROOT = Path(__file__).parent.parent
@@ -27,6 +28,7 @@ def store(tmp_path):
 def client(tmp_path, store, monkeypatch):
     monkeypatch.setattr(api, "RESULTS", tmp_path)
     monkeypatch.setattr(api, "optional_ai", lambda: None)
+    monkeypatch.setattr(api, "Runner", FakeRunner)
     for function in (api.approve, api.retest, api.investigate):
         monkeypatch.setattr(api, function.__name__, with_fake_runner(function))
     return TestClient(api.create_app(store), headers={"X-FlipPoint": "1"})
@@ -189,3 +191,56 @@ def test_group_messages(tmp_path):
     assert "No single switch. Testing groups of differences" in said
     assert any(text.startswith("Added ") and text.endswith((": FAIL", ": not FAIL")) for text in said)
     assert "Pair proven: Python and timezone" in said
+
+
+def test_a_city_runs_the_accepted_test_with_only_the_timezone_changed(client, store, tmp_path, monkeypatch):
+    seen = []
+
+    class Watched(FakeRunner):
+        def repeat(self, setup, times=3):
+            seen.append((setup, times))
+            return super().repeat(setup, times)
+
+    monkeypatch.setattr(api, "Runner", Watched)
+    number = add(store, tmp_path, example())
+    view = client.get(f"/api/investigations/{number}").json()
+    assert {"London", "Dubai", "Delhi"} <= {c["name"] for c in view["cities"]}
+
+    delhi = client.post(f"/api/investigations/{number}/city", json={"city": "Delhi"}).json()
+    assert (delhi["outcome"], delhi["runs"], delhi["offset"]) == ("FAIL", 3, "UTC+5:30")
+    london = client.post(f"/api/investigations/{number}/city", json={"city": "London"}).json()
+    assert (london["outcome"], london["tz"], london["offset"]) == ("PASS", "Europe/London", "UTC+0:00")
+    reporter = demo_case().report.setup
+    assert seen == [(reporter, 3), (reporter.model_copy(update={"tz": "Europe/London"}), 3)]
+    assert store.get(number).result == example()  # A live run never changes the saved proof.
+
+
+def test_a_city_must_be_on_the_list_and_the_timezone_must_be_the_switch(client, store, tmp_path):
+    number = add(store, tmp_path, example())
+    for city in ("Atlantis", "Asia/Dubai", "$(id)"):
+        assert client.post(f"/api/investigations/{number}/city", json={"city": city}).status_code == 400
+    result = example()
+    result.flips.flips[0].status = "no effect"
+    other = add(store, tmp_path, result)
+    assert client.get(f"/api/investigations/{other}").json()["cities"] == []
+    assert client.post(f"/api/investigations/{other}/city", json={"city": "London"}).status_code == 400
+
+
+def test_every_city_has_a_real_timezone():
+    for city in api.city_list():
+        assert offset_at(city["tz"], "2026-12-31T20:00:00+00:00").startswith("UTC")
+
+
+def test_the_test_can_be_downloaded_only_after_approval(client, store, tmp_path):
+    issue = "Dates are wrong\nimport os; os.system('x')\r\x0cimport sys\u2028import re"
+    number = add(store, tmp_path, example(), issue=issue)
+    path = f"/api/investigations/{number}/test-file"
+    assert client.get(path).status_code == 400
+    assert finish(client, client.post(f"/api/investigations/{number}/approve", json={}))["state"] == "done"
+    reply = client.get(path)
+    assert 'filename="test_issue.py"' in reply.headers["content-disposition"]
+    head, _, code = reply.text.partition("\n\n")
+    assert all(line.startswith("#") for line in head.splitlines())  # The issue cannot add code.
+    assert "timezone: UTC -> Asia/Kolkata" in head and "TZ=UTC" in head and "time-machine" in head
+    assert code.strip() == GOOD.strip()
+    compile(reply.text, "test_issue.py", "exec")

@@ -224,7 +224,7 @@ def main() -> int:
                 print(f"{'wait ' if limited and options.wait else 'ERROR'} {item.id}: {str(error)[:300]}", flush=True)
                 if not (limited and options.wait):
                     return f"{item.id}: {str(error)[:200]}"
-                time.sleep(WAIT_SECONDS)
+                time.sleep(60 if "per minute" in str(error) else WAIT_SECONDS)
         saved.write_text(json.dumps(row, indent=2), encoding="utf-8")
         right = row.get("right", row.get("alone_right"))
         print(f"{'right' if right else 'WRONG'} {item.id:<18} {'alone: ' if name == ALONE_FILE else ''}"
