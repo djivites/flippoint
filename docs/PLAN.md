@@ -39,7 +39,8 @@ Exit check: someone outside the team goes from issue to proof card without help.
 - [x] 3D console and globe on the page, driven by real results
 - [x] README with setup, limits and prior work
 - [x] Demo script, with a tool that performs and times it (`scripts/rehearse.py`)
-- [ ] Backup video, and three rehearsals by the people presenting
+- [x] Demo video with a spoken explanation (`scripts/make_video.py`)
+- [ ] Three rehearsals by the people presenting
 - [x] Put the final scores in the README and the demo script
 - [ ] Switch to Nebius and retest
 
