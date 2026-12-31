@@ -4,9 +4,9 @@ A user writes "Dates are wrong, please fix". It works on your machine. Somewhere
 
 FlipPoint finds that difference and proves it both ways: adding it makes the test fail, and removing it makes the test pass. It also finds the value where the bug starts and a workaround that has been tested. An AI writes the test. **An AI never decides the answer.** Plain Python code does, from test results.
 
-![One investigation on the page: the levers move while tests run, then the proof replays](docs/images/demo.gif)
+![The page at work, sped up: the levers move while tests run, the proof replays, Dubai fails and London passes live, a real Werkzeug issue is solved, and all issues are listed](docs/images/demo.gif)
 
-The levers are the real differences between two setups. They move as each test runs, and afterwards you can pull them yourself. The screen shows only saved results, so a combination that was never run says "Not tested".
+The levers are the real differences between two setups. They move as each test runs, and afterwards you can pull them yourself. The levers show only saved results, so a combination that was never run says "Not tested". Choosing a city runs the test live.
 
 - [Start in five minutes](#start-in-five-minutes)
 - [How it works](#how-it-works)
