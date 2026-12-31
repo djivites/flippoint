@@ -181,6 +181,12 @@ It runs the command, asks what they expected and shows the whole report. It save
 
 **3. You check the test.** The proof card shows where the expected value came from. Approve the test, or edit it and put it through the gate again. You can also copy a command that repeats the proof without AI.
 
+**4. Flip it yourself.** When the timezone is the switch, choose a city under the levers. The accepted test runs there at once, three times, in new containers. The test's clock stays at the same moment. For the invoice bug, Dubai fails and London passes.
+
+**5. Keep the test.** After you approve it, download it from the proof card and add it to the project, so that the bug cannot come back unnoticed.
+
+**All issues** shows every investigated issue once, sorted by verdict, with what to do next.
+
 Only this computer can open the page, because it can read local folders and start containers. Finished investigations are kept in `results/`.
 
 ### What is sent where
@@ -202,12 +208,17 @@ Thirty cases were planted by us. Five are real, solved GitHub issues from Werkze
 ```
 python eval/evaluate.py --check                 # check the cases themselves, no AI, about 5 minutes
 python eval/evaluate.py --only tz-day ok-total  # run a few with the AI
-python eval/evaluate.py                         # run all 35 and print the report
+python eval/evaluate.py --wait                  # run all 35, waiting when the AI service's limit is reached
+python eval/evaluate.py --add-to-page           # show the finished cases under "All issues"
 ```
 
 The report counts correct verdicts by type and false "Switch found" verdicts, compares FlipPoint with the same AI answering alone, and compares test runs with and without Tavily's ranking.
 
-**There is no score yet.** The full run waits for the final AI provider. Only three cases have been tried with AI so far, which is too few to judge anything.
+**The full run is not finished.** After 27 of 35 cases on Groq's `gpt-oss-120b`, 25 verdicts are correct, 2 are wrong, and no wrong switch was named. The eight cases without a result include four of the real issues, and the comparison with the AI alone covers only three, so this is not the final score.
+
+The first cases also found a bug in FlipPoint: the proof gate rejected every test that compared text. We fixed it and ran those cases again. The wrong answers that remain were not used to change anything.
+
+**The search has not saved test runs in these cases yet.** In the four package cases measured so far, FlipPoint needed 7 runs with the search and 7 without it, because the app imports the guilty package directly and FlipPoint already tries those first. Alphabetical order needed 10 or 11. The search should help when the guilty package is one the app never imports. The proof card shows both places in the order, also when they are the same.
 
 ## Limits
 
@@ -237,13 +248,14 @@ backend/
   investigation.py  one whole investigation, from issue to proof card
   server.py         the page's API
   cli.py            the terminal version
+  triage.py         the list of all issues
   models.py         the data that everything shares
-  proof/            containers, proof gate, flips, pairs, flip point, verdict
+  proof/            containers, proof gate, flips, pairs, flip point, cities, verdict
   services/         AI, Tavily, GitHub
   storage/          project files, saved replies, saved results
 web/                the page (Next.js and Three.js)
 capture/            the script that reporters run
-demo/               three demo bugs
+demo/               four demo bugs, one from a real GitHub issue
 eval/               the 35 evaluation cases and their scoring
 scripts/            setup check, rehearsal, README pictures
 tests/              fast tests and container tests

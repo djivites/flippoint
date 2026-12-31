@@ -49,20 +49,21 @@ Exit check: the project runs from a fresh clone using only the README.
 
 In this order. Work on a branch named `phase-7-demo-impact`. After each one, run the tests and `scripts/rehearse.py`.
 
-1. [ ] **Let a judge flip the switch.** On a timezone result, add a list of cities. Choosing one runs the accepted test in a container on the reporter's setup with that city's timezone, then moves the console and the globe.
+1. [x] **Let a judge flip the switch.** On a timezone result, add a list of cities. Choosing one runs the accepted test in a container on the reporter's setup with that city's timezone, then moves the console and the globe.
    - Reuse `Runner` and the saved test. The page needs one new API call, and it must accept only known timezone names.
    - Show that it is a live run. The clock stays at the test's moment, so say so next to the result.
    - Done when: Dubai fails, London passes, and a judge can do it without help.
-2. [ ] **Show the switch within 45 seconds.** Reorder `docs/DEMO.md`: vague issue, pass, fail, pass, then how it works. Move the proof gate later and update the timings in the script.
+2. [x] **Show the switch within 45 seconds.** Reorder `docs/DEMO.md`: vague issue, pass, fail, pass, then how it works. Move the proof gate later and update the timings in the script.
    - A live run takes about 22 seconds, so start it in the first sentence.
    - Done when: the rehearsal shows pass, fail, pass before 0:45.
 3. [ ] **Use one real GitHub issue in the demo.** Add Werkzeug issue 2789 (`url_quote` removed in 3.0.0) as a demo, from `eval/real.py`. It replaces the NumPy demo in the three minutes; NumPy stays on the page.
-   - Say that it is a small project with the same fault, not Werkzeug's own code. Show the link to the issue.
+   - Built as `demo/flask_site`, a small app with the Flask and Werkzeug versions from the issue, so that the guilty package is not imported directly. The page says so and links to the issue.
    - Done when: it is found from the issue text three times in a row.
 4. [ ] **Make Tavily's value visible.** On package results, show how many test runs the switch took in Tavily's order and in the plain order.
-   - Measure both. The three-case trial gave 7 runs against 11 on one case. "2 against 7" was only an example.
+   - Correction: the "7 against 11" from the trial compared Tavily with alphabetical order. Against FlipPoint's own order without a search, that case needed 7 runs both ways.
+   - The proof card shows the package's place in the order with and without the search. The evaluation measures the runs.
    - Done when: the page and the demo use measured numbers, including cases where the order did not help.
-5. [ ] **Download the test.** Add a button on the proof card that saves the accepted test as a `.py` file, with the issue, the switch and the extra packages it needs in a comment at the top.
+5. [x] **Download the test.** Add a button on the proof card that saves the accepted test as a `.py` file, with the issue, the switch and the extra packages it needs in a comment at the top.
    - Offer it only after a maintainer approves the test.
    - Done when: the file runs with `pytest` in the demo project, fails on the reporter's setup and passes on the working one.
 6. [ ] **The maintainer's list.** One table of every investigation, sorted by verdict: issue, verdict, cause, and what to do next. Clicking a row opens it.

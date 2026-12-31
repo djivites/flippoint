@@ -2,6 +2,7 @@
 
 import subprocess
 import uuid
+from pathlib import Path
 
 import pytest
 
@@ -106,3 +107,24 @@ def test_timeout_removes_the_container(tmp_path, monkeypatch):
     names = subprocess.run(["docker", "ps", "-a", "--format", "{{.Names}}"],
                            capture_output=True, text=True, timeout=30).stdout
     assert fixed.hex[:12] not in names
+
+
+@pytest.mark.docker
+def test_the_downloaded_test_fails_for_the_reporter_and_passes_elsewhere(tmp_path):
+    from backend.models import Case, Difference, Flip, FlipResult
+    from backend.proof.cities import run_city, test_file
+
+    folder = Path(__file__).parent.parent / "demo" / "invoice"
+    case = Case.model_validate_json((folder / "case.json").read_text(encoding="utf-8"))
+    zone = Difference(kind="timezone", name="timezone", working="UTC", reporter="Asia/Kolkata")
+    path = tmp_path / "test_issue.py"
+    flips = FlipResult(working_runs=[], reporter_runs=[], flips=[Flip(difference=zone, status="switch")])
+    path.write_text(test_file(case, flips, (folder / "test_invoice.py").read_text(encoding="utf-8"), "TZ=UTC"),
+                    encoding="utf-8")
+    runner = Runner(folder / "app", path)
+    assert runner.run(case.working).outcome == "PASS"
+    failed = runner.run(case.reporter)
+    assert failed.outcome == "FAIL"
+    flips.reporter_runs = [failed]
+    assert run_city(runner, case, flips, "Dubai")["outcome"] == "FAIL"
+    assert run_city(runner, case, flips, "London")["outcome"] == "PASS"
