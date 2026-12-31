@@ -56,7 +56,7 @@ In this order. Work on a branch named `phase-7-demo-impact`. After each one, run
 2. [x] **Show the switch within 45 seconds.** Reorder `docs/DEMO.md`: vague issue, pass, fail, pass, then how it works. Move the proof gate later and update the timings in the script.
    - A live run takes about 22 seconds, so start it in the first sentence.
    - Done when: the rehearsal shows pass, fail, pass before 0:45.
-3. [ ] **Use one real GitHub issue in the demo.** Add Werkzeug issue 2789 (`url_quote` removed in 3.0.0) as a demo, from `eval/real.py`. It replaces the NumPy demo in the three minutes; NumPy stays on the page.
+3. [x] **Use one real GitHub issue in the demo.** Add Werkzeug issue 2789 (`url_quote` removed in 3.0.0) as a demo, from `eval/real.py`. It replaces the NumPy demo in the three minutes; NumPy stays on the page.
    - Built as `demo/flask_site`, a small app with the Flask and Werkzeug versions from the issue, so that the guilty package is not imported directly. The page says so and links to the issue.
    - Done when: it is found from the issue text three times in a row.
 4. [ ] **Make Tavily's value visible.** On package results, show how many test runs the switch took in Tavily's order and in the plain order.
