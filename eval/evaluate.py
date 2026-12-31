@@ -3,8 +3,10 @@
 python eval/evaluate.py --check          check the cases themselves with hand-written tests, no AI
 python eval/evaluate.py --only tz-day    run chosen cases with the AI
 python eval/evaluate.py                  run every case with the AI, and print the report
+python eval/evaluate.py --wait           the same, but wait when the AI service's limit is reached
 
 Finished cases are kept for each model, so a stopped run continues where it was.
+All FlipPoint answers come first, then the answers of the AI alone.
 """
 
 import argparse
@@ -14,6 +16,7 @@ import re
 import sys
 import time
 from collections import Counter
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -32,7 +35,7 @@ from backend.proof.flips import find_switch, list_differences
 from backend.proof.gate import crash_in
 from backend.models import Case, FlipResult, Report, Result, Setup, Verdict
 from backend.storage.project import read_files
-from backend.services.research import Research
+from backend.services.research import Research, without_search
 from backend.proof.runner import Runner
 
 FOLDER = ROOT / "results" / "eval"
@@ -42,6 +45,19 @@ ALONE = """Decide what causes this bug, only by reading. Nothing can be run.
 verdict must be exactly one of the verdicts in the data. Use "Switch found" only if one or two of the
 listed differences between the setups cause the bug, and name them in causes, exactly as given.
 Otherwise leave causes empty."""
+
+
+# FlipPoint carries on after these, but then the case would not show what it can do.
+INCOMPLETE = ("Ranking failed", "Tavily search failed")
+WAIT_SECONDS = 600
+SCORE_FILE, ALONE_FILE = "score.json", "alone.json"
+
+
+class ScoredAI(AI):
+    """Leaves out the one request that is not scored, to save the service's daily limit."""
+
+    def where_to_look(self, *args) -> None:
+        raise AIError("not asked in the evaluation")
 
 
 class Opinion(BaseModel):
@@ -92,58 +108,66 @@ def check_one(item: planted.Planted) -> tuple[str, bool, str]:
 
 def run_one(item: planted.Planted, folder: Path) -> dict:
     cache, started = Cache(), time.monotonic()
-    ai = AI(cache)
     case = prepare(item, folder)
-    result = investigate(case, folder, folder, ai, Research(cache, hidden=item.link))
+    result = investigate(case, folder, folder, ScoredAI(cache), Research(cache, hidden=item.link))
     seconds = round(time.monotonic() - started)
+    lost = next((note for note in result.notes if note.startswith(INCOMPLETE)), None)
+    if lost:
+        raise AIError(lost)
     (folder / "result.json").write_text(result.model_dump_json(indent=2), encoding="utf-8")
-
-    differences = list_differences(case.working, case.reporter)
-    opinion = ai.ask(ALONE, {
-        "issue": case.issue, "report": case.report.model_dump(), "working_setup": case.working.model_dump(),
-        "differences": [d.name for d in differences], "files": read_files(folder / "app"),
-        "verdicts": [verdict.value for verdict in Verdict]}, Opinion)
 
     answer = {
         "id": item.id, "kind": item.kind, "expected": [list(item.verdicts), sorted(item.causes)],
         "verdict": result.verdict.value, "causes": sorted(names(result)),
         "right": is_right(item, result.verdict.value, names(result)),
-        "attempts": len(result.attempts), "seconds": seconds,
-        "alone_verdict": opinion.verdict, "alone_causes": sorted(opinion.causes),
-        "alone_right": is_right(item, opinion.verdict, opinion.causes), "new_requests": cache.calls,
+        "attempts": len(result.attempts), "seconds": seconds, "new_requests": cache.calls,
     }
     if result.flips and result.flips.switch and result.flips.switch.kind == "package":
-        # Repeat the search in the plain order, to see what the ranking saved.
+        # Repeat the search in two other orders, to see what the search results saved.
         runner = Runner(folder / "app", folder / "test_issue.py")
         runner.crash = crash_in(case.report.output)
-        plain = find_switch(runner, case.working, case.reporter, differences)
-        answer |= {"runs_ranked": flip_runs(result.flips), "runs_unranked": flip_runs(plain)}
+        differences = list_differences(case.working, case.reporter)
+        own = without_search(differences, read_files(folder / "app"))
+        answer |= {"runs_tavily": flip_runs(result.flips),
+                   "runs_no_search": flip_runs(find_switch(runner, case.working, case.reporter, own)),
+                   "runs_alphabetical": flip_runs(find_switch(runner, case.working, case.reporter, differences))}
     return answer
+
+
+def ask_alone(item: planted.Planted, folder: Path) -> dict:
+    """The same AI, with the same facts, but nothing is run."""
+    case = prepare(item, folder)
+    opinion = AI(Cache()).ask(ALONE, {
+        "issue": case.issue, "report": case.report.model_dump(), "working_setup": case.working.model_dump(),
+        "differences": [d.name for d in list_differences(case.working, case.reporter)],
+        "files": read_files(folder / "app"), "verdicts": [verdict.value for verdict in Verdict]}, Opinion)
+    return {"alone_verdict": opinion.verdict, "alone_causes": sorted(opinion.causes),
+            "alone_right": is_right(item, opinion.verdict, opinion.causes)}
 
 
 def report(rows: list[dict], failed: list[str], model: str) -> str:
     done = {row["id"] for row in rows}
     lines = [f"Model: {model}", f"Cases finished: {len(rows)} of {len(CASES)}", "",
              "| Case type | FlipPoint correct | AI alone correct |", "|---|---|---|"]
-    for kind in KINDS:
-        group = [row for row in rows if row["kind"] == kind]
+    asked = [row for row in rows if "alone_right" in row]
+    for kind in [*KINDS, None]:
+        group, alone = ([row for row in some if kind in (None, row["kind"])] for some in (rows, asked))
         if group:
-            lines.append(f"| {kind.capitalize()} | {sum(r['right'] for r in group)} of {len(group)} "
-                         f"| {sum(r['alone_right'] for r in group)} of {len(group)} |")
-    lines.append(f"| **All** | {sum(r['right'] for r in rows)} of {len(rows)} "
-                 f"| {sum(r['alone_right'] for r in rows)} of {len(rows)} |")
+            lines.append(f"| {kind.capitalize() if kind else '**All**'} | {sum(r['right'] for r in group)} of {len(group)} "
+                         f"| {sum(r['alone_right'] for r in alone)} of {len(alone)} |")
 
     def false_switches(verdict: str, causes: str) -> int:
-        return sum(r[verdict] == planted.FOUND and (planted.FOUND not in r["expected"][0]
-                                                   or r[causes] != r["expected"][1]) for r in rows)
+        return sum(r.get(verdict) == planted.FOUND and (planted.FOUND not in r["expected"][0]
+                                                       or r[causes] != r["expected"][1]) for r in rows)
 
     lines += ["", f"False \"Switch found\" verdicts: FlipPoint {false_switches('verdict', 'causes')}, "
                   f"AI alone {false_switches('alone_verdict', 'alone_causes')}"]
-    ranked = [r for r in rows if "runs_ranked" in r]
+    ranked = [r for r in rows if "runs_tavily" in r]
     if ranked:
         lines.append(f"Test runs to find a package switch, over {len(ranked)} cases: "
-                     f"{sum(r['runs_ranked'] for r in ranked)} with Tavily ranking, "
-                     f"{sum(r['runs_unranked'] for r in ranked)} without")
+                     f"{sum(r['runs_tavily'] for r in ranked)} with Tavily, "
+                     f"{sum(r['runs_no_search'] for r in ranked)} without any search, "
+                     f"{sum(r['runs_alphabetical'] for r in ranked)} in alphabetical order")
     attempts = Counter(r["attempts"] for r in rows)
     lines.append("Attempts per case: " + ", ".join(f"{n} used {k}" for k, n in sorted(attempts.items())))
     wrong = [r for r in rows if not r["right"]]
@@ -164,6 +188,7 @@ def main() -> int:
     parser.add_argument("--check", action="store_true", help="check the cases with hand-written tests, no AI")
     parser.add_argument("--only", nargs="+", metavar="ID", help="run only these cases")
     parser.add_argument("--fresh", action="store_true", help="run finished cases again")
+    parser.add_argument("--wait", action="store_true", help="wait and try again when the AI service's limit is reached")
     parser.add_argument("--jobs", type=int, default=0, help="cases at the same time")
     options = parser.parse_args()
     sys.stdout.reconfigure(errors="replace")
@@ -185,29 +210,38 @@ def main() -> int:
     model = os.environ.get("AI_MODEL", "")
     folder = FOLDER / re.sub(r"[^\w.-]+", "_", model or "no-model")
 
-    def work(item: planted.Planted) -> dict | str:
-        saved = folder / item.id / "score.json"
+    def step(item: planted.Planted, name: str, action: Callable[[planted.Planted, Path], dict]) -> str:
+        """Do one part of a case, unless it is already saved. Returns what went wrong."""
+        saved = folder / item.id / name
         if saved.is_file() and not options.fresh:
-            return json.loads(saved.read_text(encoding="utf-8"))
-        try:
-            row = run_one(item, folder / item.id)
-        except AIError as error:
-            return f"{item.id}: {str(error)[:200]}"
+            return ""
+        while True:
+            try:
+                row = action(item, folder / item.id)
+                break
+            except AIError as error:
+                limited = "RateLimitError" in str(error)
+                print(f"{'wait ' if limited and options.wait else 'ERROR'} {item.id}: {str(error)[:300]}", flush=True)
+                if not (limited and options.wait):
+                    return f"{item.id}: {str(error)[:200]}"
+                time.sleep(WAIT_SECONDS)
         saved.write_text(json.dumps(row, indent=2), encoding="utf-8")
-        return row
+        right = row.get("right", row.get("alone_right"))
+        print(f"{'right' if right else 'WRONG'} {item.id:<18} {'alone: ' if name == ALONE_FILE else ''}"
+              f"{row.get('verdict', row.get('alone_verdict'))} {row.get('causes', row.get('alone_causes')) or ''}", flush=True)
+        return ""
 
     failed = []
     # Few at a time, because AI services limit requests per minute.
     with ThreadPoolExecutor(options.jobs or 2) as pool:
-        for row in pool.map(work, chosen):
-            if isinstance(row, str):
-                failed.append(row)
-                print(f"ERROR {row}", flush=True)
-            else:
-                print(f"{'right' if row['right'] else 'WRONG'} {row['id']:<18} {row['verdict']} {row['causes'] or ''} "
-                      f"({row['seconds']}s, {row['new_requests']} new requests)", flush=True)
-    rows = [json.loads(path.read_text(encoding="utf-8")) for item in CASES
-            if (path := folder / item.id / "score.json").is_file()]
+        for name, action in ((SCORE_FILE, run_one), (ALONE_FILE, ask_alone)):
+            failed += filter(None, pool.map(lambda item: step(item, name, action), chosen))
+    rows = []
+    for item in CASES:
+        parts = [json.loads(path.read_text(encoding="utf-8")) for name in (SCORE_FILE, ALONE_FILE)
+                 if (path := folder / item.id / name).is_file()]
+        if parts and "verdict" in parts[0]:
+            rows.append({key: value for part in parts for key, value in part.items()})
     text = report(rows, failed, model)
     (folder / "report.md").write_text(text + "\n", encoding="utf-8")
     print(f"\n{text}\n\nSaved to {folder / 'report.md'}")
