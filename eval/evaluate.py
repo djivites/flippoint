@@ -50,12 +50,16 @@ Otherwise leave causes empty."""
 
 # FlipPoint carries on after these, but then the case would not show what it can do.
 INCOMPLETE = ("Ranking failed", "Tavily search failed")
-WAIT_SECONDS = 600
+WAIT_SECONDS = 930  # Groq frees one request every 14.4 minutes. Asking sooner may restart its clock.
 SCORE_FILE, ALONE_FILE = "score.json", "alone.json"
 
 
 class ScoredAI(AI):
-    """Leaves out the one request that is not scored, to save the service's daily limit."""
+    """Saves the service's daily limit: no hidden retries, and no request that is not scored."""
+
+    def __init__(self, cache: Cache):
+        super().__init__(cache)
+        self.client = self.client.with_options(max_retries=0)
 
     def where_to_look(self, *args) -> None:
         raise AIError("not asked in the evaluation")
@@ -138,7 +142,7 @@ def run_one(item: planted.Planted, folder: Path) -> dict:
 def ask_alone(item: planted.Planted, folder: Path) -> dict:
     """The same AI, with the same facts, but nothing is run."""
     case = prepare(item, folder)
-    opinion = AI(Cache()).ask(ALONE, {
+    opinion = ScoredAI(Cache()).ask(ALONE, {
         "issue": case.issue, "report": case.report.model_dump(), "working_setup": case.working.model_dump(),
         "differences": [d.name for d in list_differences(case.working, case.reporter)],
         "files": read_files(folder / "app"), "verdicts": [verdict.value for verdict in Verdict]}, Opinion)
