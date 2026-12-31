@@ -49,6 +49,9 @@ header h1 button:hover:not(:disabled) { background: none; }
 header .switch.on { background: #fff; }
 header .switch.on::after { background: var(--blue); }
 header p { color: #dfe4ff; }
+header .to-list { margin-left: auto; min-height: 40px; background: transparent; color: #fff; border-color: #9aa6ff; }
+header .to-list:hover:not(:disabled) { background: #1626b4; }
+header .to-list[aria-current] { background: #fff; color: var(--ink); }
 .columns { display: grid; grid-template-columns: 384px minmax(0, 1fr); gap: 32px; align-items: start; }
 aside, main { display: grid; gap: 20px; min-width: 0; }
 
@@ -98,6 +101,17 @@ aside, main { display: grid; gap: 20px; min-width: 0; }
 .city-buttons .fail span { color: #ffb3a6; }
 .cities .city-result { min-height: 3.1em; color: #fff; overflow-wrap: anywhere; }
 .cities .error { color: var(--fail); }
+
+/* The maintainer's list. */
+.tally { list-style: none; padding: 0; margin-top: 18px; display: flex; flex-wrap: wrap; gap: 8px; }
+.tally button { background: transparent; color: #fff; border-color: #9aa6ff; }
+.tally button:hover:not(:disabled) { background: #1626b4; }
+.tally button[aria-pressed="true"] { background: #fff; color: var(--ink); border-color: #fff; }
+.issues td { white-space: normal; vertical-align: top; font-size: 15px; }
+.issues td:nth-child(2) { white-space: nowrap; font-weight: 600; }
+.issues .open { min-height: 0; padding: 0; border: 0; background: none; color: var(--blue); text-align: left; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.issues .cause { font-size: 13.5px; font-weight: 500; }
+.issues .miss { color: var(--fail); font-weight: 650; }
 
 .how { padding: 12px 0; }
 .how h2 { font-size: 24px; font-weight: 720; letter-spacing: -0.02em; }
@@ -192,9 +206,10 @@ legend, label { font-weight: 600; font-size: 15px; padding: 0; }
 .choice.chosen { border-color: var(--blue); background: var(--blue-soft); }
 .choice:has(:focus-visible) { outline: 3px solid var(--blue); outline-offset: 2px; }
 .choice input { accent-color: var(--blue); width: 16px; height: 16px; margin: 0; }
-.issue { font-size: 18px; font-weight: 600; line-height: 1.35; }
+.issue { white-space: pre-line; font-size: 18px; font-weight: 600; line-height: 1.35; }
 .case > * + * { margin-top: 12px; }
 .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.facts.wide { grid-template-columns: minmax(0, 1fr); }
 .facts dt { color: var(--soft); font-size: 14px; }
 .facts dd { font-family: var(--mono); overflow-wrap: anywhere; }
 .setups { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -328,6 +343,9 @@ td { white-space: nowrap; }
   .columns > main { order: -1; }
   .part, .past { padding: 18px 16px; }
   .steps button { flex: 1 1 100%; }
+  .issues thead { position: absolute; clip-path: inset(50%); }
+  .issues tr { display: block; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .issues td { display: block; padding: 2px 0; border: 0; }
   .order-row { grid-template-columns: minmax(0, 1fr) auto; }
   .order-boxes { grid-column: 1 / -1; grid-row: 2; }
   .cities { grid-template-columns: minmax(0, 1fr); gap: 14px; }

@@ -64,7 +64,7 @@ def test_demos_hide_nothing_the_form_needs(client):
     assert [d["id"] for d in demos] == ["invoice", "flask_site", "totals", "sessions"]
     assert demos[0]["expected"] == "2026" and demos[0]["reporter"]["tz"] == "Asia/Kolkata"
     assert demos[1]["link"] == "https://github.com/pallets/werkzeug/issues/2789" and "written for this demo" in demos[1]["note"]
-    assert demos[1]["crash"].startswith("ImportError: cannot import name 'url_quote'")
+    assert demos[1]["crash"] == "ImportError: cannot import name 'url_quote' from 'werkzeug.urls'"
 
 
 def test_a_case_link_must_be_a_github_issue():
@@ -266,3 +266,28 @@ def test_the_page_says_where_the_search_put_the_switch(client, store, tmp_path):
     view = client.get(f"/api/investigations/{add(store, tmp_path, result)}").json()
     assert view["search_order"] == {"name": "b", "place": 1, "without_search": 2, "of": 2}
     assert client.get(f"/api/investigations/{add(store, tmp_path, example())}").json()["search_order"] is None
+
+
+@pytest.mark.parametrize("verdict", list(Verdict))
+def test_every_verdict_has_a_next_step(client, store, tmp_path, verdict):
+    add(store, tmp_path, example(verdict))
+    row = client.get("/api/list").json()[0]
+    assert row["verdict"] == verdict.value and row["next"] and row["correct"] is None
+    assert bool(row["cause"]) is (verdict is Verdict.SWITCH_FOUND)
+
+
+def test_the_list_shows_each_issue_once_and_keeps_wrong_evaluation_cases(client, store, tmp_path):
+    def put(name, issue, verdict, right=None):
+        folder = tmp_path / name
+        folder.mkdir()
+        if right is not None:
+            (folder / "score.json").write_text(json.dumps({"right": right}), encoding="utf-8")
+        return save(demo_case(), FOLDER, folder, example(verdict).model_copy(update={"issue": issue}), store)
+
+    put("a", "Same issue", Verdict.FLAKY)
+    wrong = put("b", "Known case", Verdict.NEED_INFO, right=False)
+    newest = put("c", "Same issue", Verdict.SWITCH_FOUND)
+    rows = client.get("/api/list").json()
+    assert [(r["id"], r["correct"]) for r in rows] == [(newest, None), (wrong, False)]
+    # Evaluation cases would push the presenter's own investigations out of the short list.
+    assert wrong not in [r["id"] for r in client.get("/api/investigations").json()]

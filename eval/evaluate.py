@@ -30,7 +30,8 @@ import planted
 import real
 from backend.services.ai import AI, AIError
 from backend.storage.cache import Cache
-from backend.investigation import investigate
+from backend.storage.store import Store
+from backend.investigation import investigate, save
 from backend.proof.flips import find_switch, list_differences
 from backend.proof.gate import crash_in
 from backend.models import Case, FlipResult, Report, Result, Setup, Verdict
@@ -145,6 +146,25 @@ def ask_alone(item: planted.Planted, folder: Path) -> dict:
             "alone_right": is_right(item, opinion.verdict, opinion.causes)}
 
 
+def add_to_page(chosen: list[planted.Planted], folder: Path) -> int:
+    """Put finished cases in the page's list, wrong ones included. Each case is added once."""
+    store, added = Store(), 0
+    known = {record.folder: record.id for record in store.recent(1000)}
+    for item in chosen:
+        place = folder / item.id
+        if not (place / SCORE_FILE).is_file():
+            continue
+        result = Result.model_validate_json((place / "result.json").read_text(encoding="utf-8"))
+        case = prepare(item, place)
+        if str(place) in known:
+            saved = store.get(known[str(place)]).case
+            store.update(known[str(place)], saved, result)
+        else:
+            save(case, place, place, result, store)
+            added += 1
+    return added
+
+
 def report(rows: list[dict], failed: list[str], model: str) -> str:
     done = {row["id"] for row in rows}
     lines = [f"Model: {model}", f"Cases finished: {len(rows)} of {len(CASES)}", "",
@@ -187,6 +207,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Score FlipPoint.")
     parser.add_argument("--check", action="store_true", help="check the cases with hand-written tests, no AI")
     parser.add_argument("--only", nargs="+", metavar="ID", help="run only these cases")
+    parser.add_argument("--add-to-page", action="store_true",
+                        help="only put the finished cases in the page's list")
     parser.add_argument("--fresh", action="store_true", help="run finished cases again")
     parser.add_argument("--wait", action="store_true", help="wait and try again when the AI service's limit is reached")
     parser.add_argument("--jobs", type=int, default=0, help="cases at the same time")
@@ -209,6 +231,10 @@ def main() -> int:
     load_dotenv(ROOT / ".env")
     model = os.environ.get("AI_MODEL", "")
     folder = FOLDER / re.sub(r"[^\w.-]+", "_", model or "no-model")
+
+    if options.add_to_page:
+        print(f"{add_to_page(chosen, folder)} cases added to the page's list")
+        return 0
 
     def step(item: planted.Planted, name: str, action: Callable[[planted.Planted, Path], dict]) -> str:
         """Do one part of a case, unless it is already saved. Returns what went wrong."""

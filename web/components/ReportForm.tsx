@@ -29,7 +29,7 @@ export function CaseSummary({ view }: { view: CaseView }) {
           . {view.note}
         </p>
       )}
-      <dl className="facts">
+      <dl className={view.crash && !view.actual ? "facts wide" : "facts"}>
         <div>
           <dt>Expected</dt>
           <dd>{view.expected || "not given"}</dd>

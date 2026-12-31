@@ -9,7 +9,7 @@ from backend import investigation
 from backend.investigation import investigate
 from backend.models import Case, Difference, IssueFacts, Report, Run, Setup, Verdict, WrittenTest
 from backend.proof.gate import check_code, check_failure, check_sides, compared_values, crash_in
-from backend.services.ai import AI, AIError, Ranking
+from backend.services.ai import AI, AIError, Ranking, describe
 from backend.services.research import NO_EVIDENCE, Research
 from backend.storage.cache import Cache
 from backend.storage.project import find_quote, read_files
@@ -300,3 +300,13 @@ def test_unsourced_expectation_needs_the_maintainer(tmp_path):
 
 def test_attempt_limit_matches_the_prd():
     assert investigation.MAX_ATTEMPTS == 3
+
+
+def test_service_errors_do_not_show_account_details():
+    class RateLimitError(Exception):
+        pass
+
+    text = ("Error code: 429 - Rate limit reached for model `m` in organization `org_abc123` on requests per day (RPD): "
+            "Limit 100, Used 100. Please try again in 14m24s. Need more tokens?")
+    assert describe(RateLimitError(text)) == "RateLimitError: the limit of requests per day is used up. Try again in 14m24s."
+    assert "org_abc123" not in describe(ValueError(text))

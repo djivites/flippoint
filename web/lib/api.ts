@@ -108,6 +108,16 @@ export type Job = {
 
 export type Summary = { id: number; created: string; issue: string; verdict: string };
 
+export type Row = {
+  id: number;
+  issue: string;
+  verdict: string;
+  cause: string;
+  next: string;
+  /** Only evaluation cases have a known answer. */
+  correct: boolean | null;
+};
+
 export type OwnBug = {
   issue: string;
   report: unknown;
@@ -141,6 +151,7 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
 export const api = {
   demos: () => call<Demo[]>("demos"),
   recent: () => call<Summary[]>("investigations"),
+  list: () => call<Row[]>("list"),
   record: (id: string) => call<RecordView>(`investigations/${encodeURIComponent(id)}`),
   job: (id: string) => call<Job>(`jobs/${encodeURIComponent(id)}`),
   start: (body: { demo: string } | { own: OwnBug }) => call<Job>("investigations", body),

@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 from typing import TypeVar
 
 from openai import OpenAI, OpenAIError
@@ -59,6 +60,17 @@ class AIError(Exception):
     """The AI service failed or kept returning unusable replies."""
 
 
+def describe(error: Exception) -> str:
+    """Say what went wrong without the account details that some services put in their errors."""
+    name, text = type(error).__name__, str(error)
+    limit = re.search(r"(?:requests|tokens) per (?:minute|day)", text)
+    if name != "RateLimitError" or not limit:
+        return f"{name}: {re.sub(r'org_\w+', 'org', text)}"
+    wait = re.search(r"try again in ([\dhms.]+)", text)
+    return (f"{name}: the limit of {limit[0]} is used up."
+            + (f" Try again in {wait[1].rstrip('.')}." if wait else ""))
+
+
 class RankedPackage(BaseModel):
     name: str
     reason: str
@@ -96,7 +108,7 @@ class AI:
                     {"role": "assistant", "content": text},
                     {"role": "user", "content": f"Invalid reply. Send corrected JSON only.\n{error}"}]
             except OpenAIError as error:
-                raise AIError(f"The AI service failed: {type(error).__name__}: {error}") from error
+                raise AIError(f"The AI service failed: {describe(error)}") from error
         raise AIError(f"The AI gave no usable answer: {problem}")
 
     def _send(self, messages: list[dict]) -> str:

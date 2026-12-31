@@ -167,7 +167,7 @@ async def investigate(tab: Browser, seconds: float) -> tuple[float, list[str]]:
 
 async def perform(tab: Browser) -> dict:
     times = {}
-    print("0:00 the vague issue")
+    print("0:00 a vague bug, already running")
     await tab.call("Page.navigate", url=PAGE)
     await tab.wait("Dates are wrong, please fix")
     await asyncio.sleep(2)
@@ -175,6 +175,7 @@ async def perform(tab: Browser) -> dict:
     check(len(await tab.js(levers)) == 3, "three levers")
     area = await tab.js("(() => { const r = document.querySelector('.console').getBoundingClientRect();"
                         " return [r.x, r.y, r.width, r.height] })()")
+    began = time.monotonic()
     if await tab.js("!!document.querySelector('.console canvas')"):
         x, y, width, height = area
         await tab.point(x + width * 0.31, y + height * 0.66, press=True)
@@ -182,10 +183,6 @@ async def perform(tab: Browser) -> dict:
     else:
         await tab.click("Python 3.12")
     check((await tab.js(levers))[0][1] == "true", "the Python lever can be pulled")
-
-    print("0:25 the captured report and the AI's test")
-    await tab.click("Compare both setups")
-    await tab.wait("TZ=Asia/Kolkata")
     times["invoice"], messages = await investigate(tab, 200)
     check(any("accepted" in m for m in messages), "the page showed the test being accepted")
     check(await tab.js("document.querySelector('.stage h2').innerText") == "Switch found",
@@ -193,51 +190,83 @@ async def perform(tab: Browser) -> dict:
     check("You guessed Python" in await tab.js("document.querySelector('.stage').innerText"),
           "the page answers the guess")
 
-    print("0:55 the gate says no")
-    output, times["gate"] = await asyncio.to_thread(
-        run, "flippoint.py", "demo/invoice/case.json", "--check-test", "demo/invoice/bad_test.py")
-    check("NOT ACCEPTED" in output and "hides the bug" in output, f"rejected in {times['gate']:.1f} s")
-
-    print("1:15 the switch")
-    await tab.click("Replay the proof")
-    start, seen = time.monotonic(), []
-    while len(seen) < 4 and time.monotonic() - start < 20:
+    print("0:25 the switch")
+    seen: list[str] = []
+    while len(seen) < 4 and time.monotonic() - began < 100:
         now = await tab.js("document.querySelector('.caption').innerText")
         if now not in seen:
             seen.append(now)
         await asyncio.sleep(0.1)
-    times["replay"] = time.monotonic() - start
+    times["shown"] = time.monotonic() - began
     check([re.search("PASS|FAIL", text)[0] for text in seen] == ["PASS", "FAIL", "FAIL", "PASS"],
-          f"pass, fail, fail, pass in {times['replay']:.0f} s")
+          f"pass, fail, fail, pass, all shown {times['shown']:.0f} s after the start")
     await asyncio.sleep(1.5)
 
-    print("1:45 the flip point and the workaround")
+    print("0:45 the judge flips it")
+    await tab.scroll_to(".cities")
+    for city, outcome in (("Dubai", "FAIL"), ("London", "PASS")):
+        start = time.monotonic()
+        await tab.click(city)
+        result = ""
+        while not result.startswith(f"{city}, ") and time.monotonic() - start < 30:
+            await asyncio.sleep(0.1)
+            result = await tab.js("document.querySelector('.city-result').innerText")
+        times[city.lower()] = time.monotonic() - start
+        check(f": {outcome}, 3 live runs" in result, f"{city}: {outcome} in {times[city.lower()]:.1f} s")
+        await asyncio.sleep(2)
+
+    print("1:10 can we trust the test?")
+    output, times["gate"] = await asyncio.to_thread(
+        run, "flippoint.py", "demo/invoice/case.json", "--check-test", "demo/invoice/bad_test.py")
+    check("NOT ACCEPTED" in output and "hides the bug" in output, f"rejected in {times['gate']:.1f} s")
+
+    print("1:35 the proof card")
     await tab.click("Go to the proof card")
     await asyncio.sleep(1)
     await tab.scroll_to(".flip-point")
     check("UTC+4:00, passes at UTC+3:30" in await tab.js("document.querySelector('.flip-point').innerText"),
           "the flip point is UTC+4:00, and UTC+3:30 passes")
-    for offset in ("UTC-5:00", "UTC+4:00"):
-        await tab.js(f"[...document.querySelectorAll('.offsets button')].find(e => e.innerText.includes('{offset}')).click()")
-        await asyncio.sleep(1.8)
     await tab.js("document.querySelector('[aria-label$=\"workaround\"]').click()")
     await tab.wait("Copied", 3)
     check(await tab.js("navigator.clipboard.readText()") == "TZ=UTC", "the workaround was copied")
+    await tab.click("Approve test")
+    await tab.wait("Download the test", 30)
+    text = await tab.js("fetch(document.querySelector('a.button').href).then(r => r.text())")
+    check(text.startswith("# Regression test for: Dates are wrong") and "def test_" in text,
+          "after approval the test can be downloaded")
 
-    print("2:10 twelve suspects")
+    print("1:55 a real GitHub issue")
     await tab.js("scrollTo({top: 0, behavior: 'smooth'})")
+    await tab.click("Real issue")
+    await tab.wait("pallets/werkzeug issue 2789")
+    await asyncio.sleep(1.5)
+    times["real"], messages = await investigate(tab, 200)
+    tested = [m for m in messages if m.startswith("Testing ")]
+    check(len(tested) <= 1 and "werkzeug: 2.3.8" in await tab.js("document.querySelector('.stage .cause').innerText"),
+          f"Werkzeug was tested first and found in {times['real']:.0f} s")
+    card = await tab.js("document.querySelector('.card').innerText")
+    check("Without the search, it would have been number 7 of 7" in card, "the page shows what the search changed")
+    check(await tab.js("[...document.querySelectorAll('.card a')].some(e => e.innerText.startsWith('werkzeug'))"),
+          "Werkzeug has a source link")
+    await tab.scroll_to(".order")
+    await asyncio.sleep(1)
+
+    print("2:30 the maintainer's list")
+    await tab.js("scrollTo({top: 0})")
+    await tab.click("All issues")
+    await tab.wait("What to do with each issue")
+    await tab.wait("Dates are wrong")
+    check(await tab.js("document.querySelectorAll('.issues tbody tr').length") > 2, "the list shows the issues")
+    await asyncio.sleep(2)
+
+    print("The package demo, not in the script but on the page")
+    await tab.click("FlipPoint")
     await tab.click("Package")
     await tab.wait("Large totals lose 1")
-    await asyncio.sleep(1.5)
-    times["totals"], messages = await investigate(tab, 200)
-    tested = [m for m in messages if m.startswith("Testing ")]
-    check(len(tested) <= 1 and "numpy: 1.26.4" in await tab.js("document.querySelector('.stage .cause').innerText"),
-          f"NumPy was tested first and found in {times['totals']:.0f} s")
-    check("Not tested (11)" in await tab.js("document.querySelector('.card').innerText"), "eleven were not needed")
-    check(await tab.js("[...document.querySelectorAll('.card a')].some(e => e.innerText.startsWith('numpy'))"),
-          "NumPy has a source link")
-    await tab.scroll_to(".card a")
     await asyncio.sleep(1)
+    times["totals"], messages = await investigate(tab, 200)
+    check("numpy: 1.26.4" in await tab.js("document.querySelector('.stage .cause').innerText"),
+          f"NumPy found in {times['totals']:.0f} s")
 
     print("If something goes wrong")
     await tab.js("scrollTo({top: 0})")
@@ -342,7 +371,7 @@ def main() -> None:
         fallback = without_ai_or_internet()
         results = asyncio.run(rehearse(options.times, options.record))
         slow = [f"{name} took {result[name]:.0f} s" for result in results for name, most in
-                (("invoice", 40), ("totals", 25), ("gate", 8)) if result[name] > most]
+                (("invoice", 34), ("shown", 45), ("dubai", 5), ("london", 5), ("gate", 8), ("real", 30)) if result[name] > most]
         if slow:
             raise Problem(f"Everything worked, but too slowly for the script: {', '.join(slow)}. "
                           "New containers are slow the first time, so rehearse again.")

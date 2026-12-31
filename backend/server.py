@@ -4,6 +4,7 @@ It serves the JSON API under /api and the built page from web/out at the same ad
 """
 
 import logging
+import re
 import threading
 import uuid
 from collections.abc import Callable
@@ -32,6 +33,7 @@ from backend.services.github_issue import IssueError, load_issue
 from backend.services.research import Research
 from backend.storage.cache import Cache
 from backend.storage.store import Record, Store
+from backend.triage import known_answer, triage
 
 HOST, PORT = "127.0.0.1", 8000
 PAGE = ROOT / "web" / "out"
@@ -172,7 +174,7 @@ def runs_view(runs: list[Run]) -> dict:
 def case_view(case: Case) -> dict:
     report = case.report
     crash = crash_in(report.output)
-    return {"issue": case.issue, "link": case.link, "note": case.note, "crash": ": ".join(filter(None, crash or ())),
+    return {"issue": case.issue, "link": case.link, "note": case.note, "crash": re.sub(r" \([^()]*[/\\][^()]*\)$", "", ": ".join(filter(None, crash or ()))),
             "expected": report.expected, "actual": report.actual, "command": report.command,
             "skipped": report.skipped_packages, "working": case.working.model_dump(),
             "reporter": report.setup.model_dump(),
@@ -327,7 +329,12 @@ def create_app(store: Store | None = None, jobs: Jobs | None = None) -> FastAPI:
     @app.get("/api/investigations")
     def recent() -> list[dict]:
         return [{"id": r.id, "created": r.created, "issue": r.result.issue.splitlines()[0][:120],
-                 "verdict": r.result.verdict.value} for r in store.recent()]
+                 "verdict": r.result.verdict.value}
+                for r in store.recent(200) if known_answer(Path(r.folder)) is None][:20]
+
+    @app.get("/api/list")
+    def everything() -> list[dict]:
+        return triage(store.recent(1000))
 
     @app.get("/api/investigations/{number}")
     def one(number: int) -> dict:
